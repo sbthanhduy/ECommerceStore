@@ -52,7 +52,25 @@ public sealed class CheckoutTests : IDisposable
         Assert.Equal(39.98m, order.Subtotal);
         Assert.Equal("Boots", order.OrderItems[0].ProductName);
         Assert.Equal(3998 + 599, _store.Stripe.Amount);
-        Assert.Equal("0042", order.PaymentSummary.Last4);
+        Assert.Equal("0042", order.PaymentSummary?.Last4);
+    }
+
+    [Theory]
+    [InlineData(false, "0007")]
+    [InlineData(true, null)]
+    public async Task Without_card_details_the_card_is_read_from_stripe(bool stripeFails, string? last4)
+    {
+        _store.Stripe.ChargesFail = stripeFails;
+        await _store.PutCart(StoreFixture.Item(1, 1));
+        await _store.StartCheckout();
+
+        Assert.Null((await _store.PlaceOrder(sendCard: false)).Value!.PaymentSummary);
+
+        await _store.SendWebhook(Succeeded);
+
+        var order = Assert.Single(await _store.Orders());
+        Assert.Equal(OrderStatus.PaymentReceived, order.Status);
+        Assert.Equal(last4, order.PaymentSummary?.Last4);
     }
 
     [Fact]

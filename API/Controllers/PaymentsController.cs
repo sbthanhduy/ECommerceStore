@@ -87,6 +87,7 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
         if (CartTotals.ToCents(order.GetTotal()) == intent.Amount)
         {
             order.Status = OrderStatus.PaymentReceived;
+            order.PaymentSummary ??= await FindCard(intent);
             await RemoveFromStock(order);
             unit.Repository<OutboxEmail>().Add(emails.OrderConfirmation(order));
         }
@@ -113,6 +114,22 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
         order.Status = OrderStatus.PaymentFailed;
 
         await unit.Complete();
+    }
+
+    // Only shown to the customer, so it must not stop a paid order from being recorded
+    private async Task<PaymentSummary?> FindCard(PaymentIntent intent)
+    {
+        if (string.IsNullOrEmpty(intent.LatestChargeId)) return null;
+
+        try
+        {
+            return await paymentService.GetCard(intent.LatestChargeId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not read the card of payment {PaymentIntentId}", intent.Id);
+            return null;
+        }
     }
 
     private async Task RemoveFromStock(Order order)

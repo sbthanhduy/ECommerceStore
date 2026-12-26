@@ -704,8 +704,7 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("DeliveryMethod");
 
-                    b.Navigation("PaymentSummary")
-                        .IsRequired();
+                    b.Navigation("PaymentSummary");
 
                     b.Navigation("ShippingAddress")
                         .IsRequired();

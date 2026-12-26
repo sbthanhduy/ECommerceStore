@@ -14,6 +14,6 @@ public class CreateOrderDto
     [Required]
     public ShippingAddress ShippingAddress { get; set; } = null!;
 
-    [Required]
-    public PaymentSummary PaymentSummary { get; set; } = null!;
+    // The mobile app doesn't know the card, then it is read from Stripe once the order is paid
+    public PaymentSummary? PaymentSummary { get; set; }
 }

@@ -1,4 +1,5 @@
 using Core.Entities;
+using Core.Entities.OrderAggregate;
 using Core.Exceptions;
 using Core.Interfaces;
 using Core.Pricing;
@@ -59,6 +60,17 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
         {
             throw new BusinessRuleException(ex.StripeError.Message);
         }
+    }
+
+    public async Task<PaymentSummary?> GetCard(string chargeId)
+    {
+        var charge = await new ChargeService(stripeClient).GetAsync(chargeId);
+        var card = charge.PaymentMethodDetails?.Card;
+
+        return card == null ? null : new PaymentSummary
+        {
+            Last4 = card.Last4, Brand = card.Brand, ExpMonth = (int)card.ExpMonth, ExpYear = (int)card.ExpYear
+        };
     }
 
     public async Task<bool> CancelPayment(string paymentIntentId)

@@ -127,7 +127,8 @@ public sealed class StoreFixture : IDisposable
         await Payments(db).CreateOrUpdatePaymentIntent(CartId);
     }
 
-    public async Task<ActionResult<OrderDto>> PlaceOrder(string email = Email, string country = "VN")
+    public async Task<ActionResult<OrderDto>> PlaceOrder(string email = Email, string country = "VN",
+        bool sendCard = true)
     {
         await using var db = Db();
         var controller = new OrdersController(Carts, Payments(db), Fulfilment(db), new UnitOfWork(db))
@@ -145,7 +146,9 @@ public sealed class StoreFixture : IDisposable
         {
             CartId = CartId,
             DeliveryMethodId = 1,
-            PaymentSummary = new PaymentSummary { Last4 = "0042", Brand = "visa", ExpMonth = 1, ExpYear = 2030 },
+            PaymentSummary = sendCard
+                ? new PaymentSummary { Last4 = "0042", Brand = "visa", ExpMonth = 1, ExpYear = 2030 }
+                : null,
             ShippingAddress = new ShippingAddress
             {
                 Name = "n", Line1 = "l", City = "c", State = "s", PostalCode = "p", Country = country
@@ -229,6 +232,7 @@ public class FakeStripe : IHttpClient
     public string Status { get; set; } = "requires_payment_method";
     public object? Coupon { get; set; }
     public bool RefundsFail { get; set; }
+    public bool ChargesFail { get; set; }
 
     /// <summary>Like Stripe, a repeated idempotency key is the same refund.</summary>
     public Dictionary<string, string?> Refunds { get; } = [];
@@ -236,7 +240,7 @@ public class FakeStripe : IHttpClient
     public object Intent(string? status = null) => new
     {
         id = $"pi_{_created}", @object = "payment_intent", amount = Amount, status = status ?? Status,
-        client_secret = $"secret_{_created}", metadata = new { cart_id = StoreFixture.CartId }
+        client_secret = $"secret_{_created}", metadata = new { cart_id = StoreFixture.CartId }, latest_charge = "ch_1"
     };
 
     public async Task<StripeResponse> MakeRequestAsync(StripeRequest request, CancellationToken cancellationToken = default)
@@ -258,6 +262,19 @@ public class FakeStripe : IHttpClient
             if (!RefundsFail) Refunds[request.StripeHeaders["Idempotency-Key"]] = form["amount"];
 
             body = new { id = "re_1", @object = "refund", status = RefundsFail ? "failed" : "succeeded" };
+        }
+        else if (request.Uri.AbsolutePath == "/v1/charges/ch_1")
+        {
+            if (ChargesFail) throw new HttpRequestException("Stripe is down");
+
+            body = new
+            {
+                id = "ch_1", @object = "charge",
+                payment_method_details = new
+                {
+                    type = "card", card = new { brand = "mastercard", last4 = "0007", exp_month = 5, exp_year = 2031 }
+                }
+            };
         }
         else if (request.Uri.AbsolutePath.EndsWith("/cancel", StringComparison.Ordinal))
         {

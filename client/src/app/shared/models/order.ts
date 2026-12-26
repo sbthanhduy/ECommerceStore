@@ -5,7 +5,7 @@ export interface Order {
     shippingAddress: ShippingAddress
     deliveryMethod: string
     shippingPrice: number
-    paymentSummary: PaymentSummary
+    paymentSummary?: PaymentSummary
     orderItems: OrderItem[]
     subtotal: number
     discount?: number

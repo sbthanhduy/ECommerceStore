@@ -41,7 +41,7 @@ Emails are caught by Mailpit during development, read them on http://localhost:8
 
 Tax is set per country in the `Tax` section of `API/appsettings.json`. The shop only delivers to the countries listed there, currently Vietnam. Each rate has a start date, so a new rate can be added before it takes effect. `PricesIncludeTax` says whether product prices already contain the tax (`true`) or it is added at checkout (`false`).
 
-Run the tests with `dotnet test`.
+Run the tests with `dotnet test`. The Android app is described in [android/README.md](android/README.md).
 
 7. To use the Stripe webhook you will also need to use the StripeCLI, and when you run this you will be given a whsec key which you will need to add to the user secrets (see step 6).   To get this key and instructions on how to install the Stripe CLI you can go to your Stripe dashboad ⇒ Developers ⇒ Webhooks ⇒ Add local listener.   The whsec key will be visible in the terminal when you run Stripe.
 8. Once you have the Stripe CLI you can then run this so it listens to stripe events and forward them to the .Net API:

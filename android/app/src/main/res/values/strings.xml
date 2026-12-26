@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Skinet</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="apply">Apply</string>
+    <string name="try_again">Try again</string>
+
+    <!-- Errors -->
+    <string name="error_connection">No connection to the shop. Please check your internet connection.</string>
+    <string name="error_server">The shop has a problem right now. Please try again later.</string>
+    <string name="error_login_again">Please log in again.</string>
+    <string name="error_not_found">This page no longer exists.</string>
+    <string name="error_too_many_requests">Too many attempts. Please wait a minute and try again.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+
+    <!-- Shop -->
+    <string name="shop">Shop</string>
+    <string name="search_products">Search products</string>
+    <string name="clear_search">Clear search</string>
+    <string name="filter_and_sort">Filter and sort</string>
+    <string name="filter_and_sort_active">Filter and sort (%1$d)</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_price_low">Price: low to high</string>
+    <string name="sort_price_high">Price: high to low</string>
+    <string name="brands">Brands</string>
+    <string name="types">Types</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="show_products">Show products</string>
+    <plurals name="show_product_count">
+        <item quantity="one">Show %1$d product</item>
+        <item quantity="other">Show %1$d products</item>
+    </plurals>
+    <string name="no_products">No products match your search.</string>
+    <string name="price_from">From %1$s</string>
+
+    <!-- Product -->
+    <string name="size">Size</string>
+    <string name="colour">Colour</string>
+    <string name="choose_options">Please choose your options</string>
+    <string name="not_available">Not available in this combination</string>
+    <string name="out_of_stock">Out of stock</string>
+    <string name="only_left">Only %1$d left</string>
+    <string name="in_stock">In stock</string>
+    <string name="in_cart">You have %1$d of this in your cart</string>
+    <string name="add_to_cart">Add to cart</string>
+    <string name="added_to_cart">%1$s added to your cart</string>
+    <string name="less">Less</string>
+    <string name="more">More</string>
+    <string name="reviews">Reviews</string>
+    <string name="no_reviews">No reviews yet</string>
+    <string name="rating_summary">%1$.1f (%2$d)</string>
+    <string name="stars">%1$d out of 5 stars</string>
+    <string name="write_review">Write a review</string>
+    <string name="your_review">Your review</string>
+    <string name="more_reviews">Show more reviews</string>
+
+    <!-- Wishlist -->
+    <string name="wishlist">Wishlist</string>
+    <string name="add_to_wishlist">Add to wishlist</string>
+    <string name="remove_from_wishlist">Remove from wishlist</string>
+    <string name="wishlist_empty">Your wishlist is empty. Tap the heart of a product to save it here.</string>
+    <string name="wishlist_login">Log in to see your wishlist.</string>
+
+    <!-- Cart and checkout -->
+    <string name="cart">Cart</string>
+    <string name="cart_empty">Your cart is empty.</string>
+    <string name="go_shopping">Go shopping</string>
+    <string name="remove_item">Remove %1$s</string>
+    <string name="voucher_code">Voucher code</string>
+    <string name="voucher_applied">Voucher: %1$s</string>
+    <string name="subtotal">Subtotal</string>
+    <string name="discount">Discount</string>
+    <string name="delivery_fee">Delivery fee</string>
+    <string name="tax_included">%1$s %2$s%% (included)</string>
+    <string name="tax_added">%1$s %2$s%%</string>
+    <string name="total">Total</string>
+    <string name="checkout">Checkout</string>
+    <string name="log_in_to_checkout">Log in to check out</string>
+    <string name="delivery_address">Delivery address</string>
+    <string name="full_name">Full name</string>
+    <string name="address_line1">Address</string>
+    <string name="address_line2">Apartment, floor (optional)</string>
+    <string name="city">City</string>
+    <string name="state">Province or state</string>
+    <string name="postal_code">Postal code</string>
+    <string name="delivers_to">We deliver to %1$s</string>
+    <string name="save_address">Save as my address</string>
+    <string name="delivery_method">Delivery</string>
+    <string name="your_order">Your order</string>
+    <string name="complete_address">Please complete your address</string>
+    <string name="choose_delivery">Please choose a delivery method</string>
+    <string name="pay">Pay %1$s</string>
+    <string name="price_changed">Prices have changed. Please check the new total.</string>
+
+    <!-- Orders -->
+    <string name="orders">Your orders</string>
+    <string name="no_orders">You have no orders yet.</string>
+    <string name="order_number">Order #%1$d</string>
+    <string name="confirming_payment">Confirming your payment…</string>
+    <string name="payment_takes_longer">Your payment is still being confirmed. You will get an email as soon as it is done.</string>
+    <string name="thank_you">Thank you for your order!</string>
+    <string name="tracking">Sent with %1$s, tracking number %2$s</string>
+    <string name="refunded">Refunded</string>
+    <string name="payment">Payment</string>
+    <string name="card">%1$s ending in %2$s</string>
+    <string name="cancel_order">Cancel order</string>
+    <string name="keep_order">Keep order</string>
+    <string name="cancel_order_question">Cancel this order?</string>
+    <string name="cancel_order_refund">You will get %1$s back. It can take 5 to 10 days to appear on your statement.</string>
+    <string name="status_pending">Waiting for payment</string>
+    <string name="status_paid">Paid</string>
+    <string name="status_payment_failed">Payment failed</string>
+    <string name="status_checking">Payment is being checked</string>
+    <string name="status_refunded">Refunded</string>
+    <string name="status_shipped">On its way</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_unknown">In progress</string>
+
+    <!-- Account -->
+    <string name="account">Account</string>
+    <string name="account_intro">Log in to check out, see your orders and keep a wishlist.</string>
+    <string name="log_in">Log in</string>
+    <string name="log_out">Log out</string>
+    <string name="register">Create account</string>
+    <string name="new_here">New here? Create an account</string>
+    <string name="first_name">First name</string>
+    <string name="last_name">Last name</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="password_rules">At least 6 characters, with an upper and a lower case letter, a number and a symbol.</string>
+    <string name="wrong_password">Wrong email or password.</string>
+    <string name="forgot_password">Forgot your password?</string>
+    <string name="reset_password">Reset password</string>
+    <string name="reset_intro">We will email you a link to choose a new password.</string>
+    <string name="send_link">Send link</string>
+    <string name="reset_sent">If there is an account for this address, the email is on its way.</string>
+    <string name="change_password">Change password</string>
+    <string name="current_password">Current password</string>
+    <string name="new_password">New password</string>
+    <string name="password_changed">Your password has been changed.</string>
+    <string name="password_not_changed">Your password was not changed. Please check the current password and the rules for the new one.</string>
+    <string name="confirm_email">Please confirm your email address with the link we sent you.</string>
+    <string name="send_again">Send again</string>
+    <string name="confirmation_sent">We sent you a new link.</string>
+</resources>

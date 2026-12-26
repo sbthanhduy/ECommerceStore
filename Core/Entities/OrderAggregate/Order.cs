@@ -8,7 +8,9 @@ public class Order : BaseEntity, IDtoConvertible
     public required string BuyerEmail { get; set; }
     public ShippingAddress ShippingAddress { get; set; } = null!;
     public DeliveryMethod DeliveryMethod { get; set; } = null!;
-    public PaymentSummary PaymentSummary { get; set; } = null!;
+
+    /// <summary>Can be empty until the order is paid.</summary>
+    public PaymentSummary? PaymentSummary { get; set; }
     public List<OrderItem> OrderItems { get; set; } = [];
     public decimal Subtotal { get; set; }
     public decimal Discount { get; set; }
