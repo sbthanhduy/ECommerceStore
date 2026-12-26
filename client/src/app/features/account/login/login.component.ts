@@ -6,6 +6,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { AccountService } from '../../../core/services/account.service';
 import { ActivatedRoute, Router } from '@angular/router';
+import { switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -39,11 +40,11 @@ export class LoginComponent {
   });
 
   onSubmit() {
-    this.accountService.login(this.loginForm.value).subscribe({
-      next: () => {
-        this.accountService.getUserInfo().subscribe();
-        this.router.navigateByUrl(this.returnUrl);
-      }
+    // Wait for the user info: the admin guard needs the roles before navigating
+    this.accountService.login(this.loginForm.value).pipe(
+      switchMap(() => this.accountService.getUserInfo())
+    ).subscribe({
+      next: () => this.router.navigateByUrl(this.returnUrl)
     })
   }
 }

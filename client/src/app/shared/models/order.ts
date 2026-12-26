@@ -25,7 +25,7 @@ export interface Order {
   }
   
   export interface PaymentSummary {
-    last4: number
+    last4: string
     brand: string
     expMonth: number
     expYear: number
@@ -44,5 +44,4 @@ export interface Order {
     deliveryMethodId: number;
     shippingAddress: ShippingAddress;
     paymentSummary: PaymentSummary;
-    discount?: number;
   }

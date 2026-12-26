@@ -17,8 +17,14 @@
                         </p>
                     </div>
 
+                    @if (product.quantityInStock < 1) {
+                        <p class="mt-2 text-red-600">Out of stock</p>
+                    } @else if (product.quantityInStock <= 5) {
+                        <p class="mt-2 text-orange-600">Only {{product.quantityInStock}} left</p>
+                    }
+
                     <div class="flex gap-4 mt-6">
-                        <button [disabled]="quantity === quantityInCart" 
+                        <button [disabled]="!canUpdateCart()" 
                             (click)="updateCart()"
                             mat-flat-button class="match-input-height">
                             <mat-icon>shopping_cart</mat-icon>
@@ -27,7 +33,7 @@
 
                         <mat-form-field appearance="outline" class="flex">
                             <mat-label>Quantity</mat-label>
-                            <input matInput min="0" [(ngModel)]="quantity" type="number">
+                            <input matInput min="0" [max]="product.quantityInStock" [(ngModel)]="quantity" type="number">
                         </mat-form-field>
                     </div>
 

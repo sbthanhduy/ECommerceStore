@@ -33,7 +33,8 @@ public class CacheAttribute(int timeToLiveSeconds) : Attribute, IAsyncActionFilt
 
         var executedContext = await next();
 
-        if (executedContext.Result is OkObjectResult okObjectResult)
+        // "return product;" gives a plain ObjectResult, "return Ok(product);" an OkObjectResult
+        if (executedContext.Result is ObjectResult { StatusCode: null or StatusCodes.Status200OK } okObjectResult)
         {
             if (okObjectResult.Value != null)
             {
@@ -51,7 +52,8 @@ public class CacheAttribute(int timeToLiveSeconds) : Attribute, IAsyncActionFilt
 
         foreach (var (key, value) in request.Query.OrderBy(x => x.Key))
         {
-            keyBuilder.Append($"|{key}-{value}");
+            // Escaped, so one query can't be crafted to share a cache key with another
+            keyBuilder.Append($"|{Uri.EscapeDataString(key)}-{Uri.EscapeDataString(value.ToString())}");
         }
 
         return keyBuilder.ToString();

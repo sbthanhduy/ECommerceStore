@@ -2,29 +2,15 @@
 using System.Text.Json;
 using Core.Entities;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.VectorData;
-using Microsoft.SemanticKernel.Embeddings;
-#pragma warning disable SKEXP0001
+using Microsoft.Extensions.Configuration;
 
 namespace Infrastructure.Data;
 
 public class StoreContextSeed
 {
-    public static async Task SeedAsync(StoreContext context, UserManager<AppUser> userManager,
-        ITextEmbeddingGenerationService textEmbeddingGenerationService,
-        IVectorStoreRecordCollection<string, ProductVector> vectorStoreRecordCollection)
+    public static async Task SeedAsync(StoreContext context, UserManager<AppUser> userManager, IConfiguration config)
     {
-        if (!userManager.Users.Any(x => x.UserName == "admin@test.com"))
-        {
-            var user = new AppUser
-            {
-                UserName = "admin@test.com",
-                Email = "admin@test.com",
-            };
-
-            await userManager.CreateAsync(user, "Pa$$w0rd");
-            await userManager.AddToRoleAsync(user, "Admin");
-        }
+        await SeedAdminAsync(userManager, config);
 
         var path = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
 
@@ -40,44 +26,8 @@ public class StoreContextSeed
             context.Products.AddRange(products);
 
             await context.SaveChangesAsync();
-            
-            await vectorStoreRecordCollection.CreateCollectionIfNotExistsAsync();
-
-            var persitedProduct = context.Products.AsAsyncEnumerable();
-            
-            var productVectors = new List<ProductVector>();
-            await foreach (Product p in persitedProduct)
-            {
-                await Task.Delay(6000);
-                var embedding = await textEmbeddingGenerationService.GenerateEmbeddingAsync(p.Description);
-                productVectors.Add(new ProductVector()
-                {
-                    Id = p.Id.ToString(),
-                    ProductId = p.Id,
-                    Name = p.Name,
-                    Price = p.Price,
-                    Description = p.Description,
-                    Type = p.Type,
-                    Brand = p.Brand,
-                    DescriptionEmbedding = embedding
-                });
-            }
-            if (productVectors.Any())
-            {
-                await foreach (var key in vectorStoreRecordCollection.UpsertBatchAsync(productVectors))
-                {
-                    // Process each key as they come in
-                    Console.WriteLine($"Upserted item with key: {key}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("No valid product vectors to upsert.");
-            }
-           
         }
 
-        
         if (!context.DeliveryMethods.Any())
         {
             var dmData = await File
@@ -91,7 +41,31 @@ public class StoreContextSeed
 
             await context.SaveChangesAsync();
         }
+    }
 
-        
+    // The admin account comes from configuration, so no deployment ships with a known password
+    private static async Task SeedAdminAsync(UserManager<AppUser> userManager, IConfiguration config)
+    {
+        var email = config["AdminUser:Email"];
+        var password = config["AdminUser:Password"];
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)) return;
+
+        var user = await userManager.FindByEmailAsync(email);
+
+        if (user == null)
+        {
+            user = new AppUser { UserName = email, Email = email };
+
+            var result = await userManager.CreateAsync(user, password);
+
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException("Could not create the admin user: " +
+                    string.Join(" ", result.Errors.Select(x => x.Description)));
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "Admin")) await userManager.AddToRoleAsync(user, "Admin");
     }
 }

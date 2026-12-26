@@ -9,7 +9,11 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
     public void Configure(EntityTypeBuilder<Order> builder)
     {
         builder.OwnsOne(x => x.ShippingAddress, o => o.WithOwner());
-        builder.OwnsOne(x => x.PaymentSummary, o => o.WithOwner());
+        builder.OwnsOne(x => x.PaymentSummary, o =>
+        {
+            o.WithOwner();
+            o.Property(p => p.Last4).HasMaxLength(4);
+        });
         builder.Property(x => x.Status).HasConversion(
             o => o.ToString(),
             o => (OrderStatus)Enum.Parse(typeof(OrderStatus), o)

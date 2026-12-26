@@ -257,6 +257,7 @@ namespace Infrastructure.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("QuantityInStock")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Type")
@@ -447,8 +448,10 @@ namespace Infrastructure.Migrations
                             b1.Property<int>("ExpYear")
                                 .HasColumnType("int");
 
-                            b1.Property<int>("Last4")
-                                .HasColumnType("int");
+                            b1.Property<string>("Last4")
+                                .IsRequired()
+                                .HasMaxLength(4)
+                                .HasColumnType("nvarchar(4)");
 
                             b1.HasKey("OrderId");
 

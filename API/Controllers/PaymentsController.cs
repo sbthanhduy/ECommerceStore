@@ -1,9 +1,11 @@
-﻿using API.Extensions;
+using API.Extensions;
 using API.SignalR;
 using Core.Entities;
 using Core.Entities.OrderAggregate;
 using Core.Interfaces;
+using Core.Pricing;
 using Core.Specifications;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -11,8 +13,8 @@ using Stripe;
 
 namespace API.Controllers;
 
-public class PaymentsController(IPaymentService paymentService, 
-    IUnitOfWork unit, ILogger<PaymentsController> logger, 
+public class PaymentsController(IPaymentService paymentService, ICartService cartService,
+    IUnitOfWork unit, IResponseCacheService cacheService, ILogger<PaymentsController> logger, 
     IConfiguration config, IHubContext<NotificationHub> hubContext) : BaseApiController
 {
     private readonly string _whSecret = config["StripeSettings:WhSecret"]!;
@@ -21,11 +23,11 @@ public class PaymentsController(IPaymentService paymentService,
     [HttpPost("{cartId}")]
     public async Task<ActionResult<ShoppingCart>> CreateOrUpdatePaymentIntent(string cartId)
     {
-        var cart = await paymentService.CreateOrUpdatePaymentIntent(cartId);
+        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cartId);
 
-        if (cart == null) return BadRequest("Problem with your cart");
+        if (pricedCart == null) return BadRequest("Problem with your cart");
 
-        return Ok(cart);
+        return Ok(pricedCart.Cart);
     }
 
     [HttpGet("delivery-methods")]
@@ -39,75 +41,116 @@ public class PaymentsController(IPaymentService paymentService,
     {
         var json = await new StreamReader(Request.Body).ReadToEndAsync();
 
+        Event stripeEvent;
+
         try
         {
-            var stripeEvent = ConstructStripeEvent(json);
-
-            if (stripeEvent.Data.Object is not PaymentIntent intent)
-            {
-                return BadRequest("Invalid event data");
-            }
-
-            await HandlePaymentIntentSucceeded(intent);
-
-            return Ok();
+            stripeEvent = EventUtility.ConstructEvent(json, Request.Headers["Stripe-Signature"], _whSecret);
         }
         catch (StripeException ex)
         {
-            logger.LogError(ex, "Stripe webhook error");
-            return StatusCode(StatusCodes.Status500InternalServerError,  "Webhook error");
+            logger.LogError(ex, "Rejected a Stripe webhook call");
+            return BadRequest("Invalid webhook call");
         }
-        catch (Exception ex)
+
+        // Anything thrown below becomes an error response, which makes Stripe deliver the event again.
+        // Event types we don't use are acknowledged, otherwise Stripe disables the endpoint.
+        if (stripeEvent.Data.Object is PaymentIntent intent)
         {
-            logger.LogError(ex, "An unexpected error occurred");
-            return StatusCode(StatusCodes.Status500InternalServerError,  "An unexpected error occurred");
+            switch (stripeEvent.Type)
+            {
+                case Events.PaymentIntentSucceeded:
+                    await HandlePaymentSucceeded(intent);
+                    break;
+                case Events.PaymentIntentPaymentFailed:
+                    await HandlePaymentFailed(intent);
+                    break;
+            }
         }
+
+        return Ok();
     }
 
-    private async Task HandlePaymentIntentSucceeded(PaymentIntent intent)
+    private async Task HandlePaymentSucceeded(PaymentIntent intent)
     {
-        if (intent.Status == "succeeded") 
+        var order = await unit.Repository<Order>().GetEntityWithSpec(new OrderSpecification(intent.Id, true));
+
+        if (order == null)
         {
-            var spec = new OrderSpecification(intent.Id, true);
+            logger.LogError("Payment {PaymentIntentId} succeeded but has no order", intent.Id);
+            return;
+        }
 
-            var order = await unit.Repository<Order>().GetEntityWithSpec(spec)
-                ?? throw new Exception("Order not found");
+        // Stripe can deliver the same event more than once
+        if (order.Status is not (OrderStatus.Pending or OrderStatus.PaymentFailed)) return;
 
-            var orderTotalInCents = (long)Math.Round(order.GetTotal() * 100, 
-                MidpointRounding.AwayFromZero);
+        if (CartTotals.ToCents(order.GetTotal()) == intent.Amount)
+        {
+            order.Status = OrderStatus.PaymentReceived;
+            await RemoveFromStock(order);
+        }
+        else
+        {
+            order.Status = OrderStatus.PaymentMismatch;
+            logger.LogError("Order {OrderId} total does not match payment {PaymentIntentId}", order.Id, intent.Id);
+        }
 
-            if (orderTotalInCents != intent.Amount)
+        // Status and stock are saved together. If someone else changed the stock meanwhile this
+        // throws, nothing is saved, and Stripe's retry runs it again on fresh numbers.
+        await unit.Complete();
+
+        await CleanUpAfterPayment(order, intent);
+    }
+
+    private async Task HandlePaymentFailed(PaymentIntent intent)
+    {
+        var order = await unit.Repository<Order>().GetEntityWithSpec(new OrderSpecification(intent.Id, true));
+
+        // Events can arrive out of order, so never overwrite a paid order
+        if (order is not { Status: OrderStatus.Pending }) return;
+
+        order.Status = OrderStatus.PaymentFailed;
+
+        await unit.Complete();
+    }
+
+    private async Task RemoveFromStock(Order order)
+    {
+        foreach (var item in order.OrderItems)
+        {
+            var product = await unit.Repository<Core.Entities.Product>().GetByIdAsync(item.ItemOrdered.ProductId);
+
+            if (product == null) continue;
+
+            product.QuantityInStock -= item.Quantity;
+
+            if (product.QuantityInStock < 0)
             {
-                order.Status = OrderStatus.PaymentMismatch;
-            } 
-            else
-            {
-                order.Status = OrderStatus.PaymentReceived;
-            }
-
-            await unit.Complete();
-
-            var connectionId = NotificationHub.GetConnectionIdByEmail(order.BuyerEmail);
-
-            if (!string.IsNullOrEmpty(connectionId))
-            {
-                await hubContext.Clients.Client(connectionId)
-                    .SendAsync("OrderCompleteNotification", order.ToDto());
+                logger.LogWarning("Product {ProductId} is oversold by {Count} after order {OrderId}",
+                    product.Id, -product.QuantityInStock, order.Id);
             }
         }
     }
 
-    private Event ConstructStripeEvent(string json)
+    // The payment is already recorded, so a failure here must not make Stripe retry
+    private async Task CleanUpAfterPayment(Order order, PaymentIntent intent)
     {
         try
         {
-            return EventUtility.ConstructEvent(json, Request.Headers["Stripe-Signature"], 
-                _whSecret);
+            await hubContext.Clients.Group(NotificationHub.GroupFor(order.BuyerEmail))
+                .SendAsync("OrderCompleteNotification", order.ToDto());
+
+            if (intent.Metadata != null &&
+                intent.Metadata.TryGetValue(PaymentService.CartIdMetadataKey, out var cartId))
+            {
+                await cartService.DeleteCartAsync(cartId);
+            }
+
+            await cacheService.RemoveCacheByPattern("api/products");
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to construct stripe event");
-            throw new StripeException("Invalid signature");
+            logger.LogError(ex, "Follow-up work failed for paid order {OrderId}", order.Id);
         }
     }
 }

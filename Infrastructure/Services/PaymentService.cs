@@ -1,46 +1,38 @@
-﻿using Core.Entities;
+using Core.Entities;
+using Core.Exceptions;
 using Core.Interfaces;
-using Microsoft.Extensions.Configuration;
+using Core.Pricing;
 using Stripe;
 
 namespace Infrastructure.Services;
 
-public class PaymentService : IPaymentService
+public class PaymentService(IStripeClient stripeClient, ICartService cartService,
+    ICouponService couponService, IUnitOfWork unit) : IPaymentService
 {
-    private readonly ICartService cartService;
-    private readonly IUnitOfWork unit;
+    public const string CartIdMetadataKey = "cart_id";
 
-    public PaymentService(IConfiguration config, ICartService cartService,
-        IUnitOfWork unit)
+    // Stripe rejects smaller card payments in USD
+    private const long MinimumChargeInCents = 50;
+
+    public async Task<PricedCart?> CreateOrUpdatePaymentIntent(string cartId)
     {
-        this.cartService = cartService;
-        this.unit = unit;
-        StripeConfiguration.ApiKey = config["StripeSettings:SecretKey"];
-    }
+        var cart = await cartService.GetCartAsync(cartId);
 
-    public async Task<ShoppingCart?> CreateOrUpdatePaymentIntent(string cartId)
-    {
-        var cart = await cartService.GetCartAsync(cartId)
-            ?? throw new Exception("Cart unavailable");
+        if (cart == null) return null;
 
-        var shippingPrice = await GetShippingPriceAsync(cart) ?? 0;
+        await ValidateItemsAsync(cart);
+        await RefreshCouponAsync(cart);
 
-        await ValidateCartItemsInCartAsync(cart);
+        var totals = CartTotals.Calculate(cart.Items, cart.Coupon, await GetShippingPriceAsync(cart));
 
-        var subtotal = CalculateSubtotal(cart);
+        if (totals.Total < MinimumChargeInCents)
+            throw new BusinessRuleException("The order total must be at least $0.50");
 
-        if (cart.Coupon != null)
-        {
-            subtotal = await ApplyDiscountAsync(cart.Coupon, subtotal);
-        }
-
-        var total = subtotal + shippingPrice;
-
-        await CreateUpdatePaymentIntentAsync(cart, total);
+        await CreateOrUpdateIntentAsync(cart, totals.Total);
 
         await cartService.SetCartAsync(cart);
 
-        return cart;
+        return new PricedCart(cart, totals);
     }
 
     public async Task<string> RefundPayment(string paymentIntentId)
@@ -50,89 +42,92 @@ public class PaymentService : IPaymentService
             PaymentIntent = paymentIntentId
         };
 
-        var refundService = new RefundService();
+        var refundService = new RefundService(stripeClient);
         var result = await refundService.CreateAsync(refundOptions);
 
         return result.Status;
     }
 
-    private async Task CreateUpdatePaymentIntentAsync(ShoppingCart cart, long total)
+    private async Task CreateOrUpdateIntentAsync(ShoppingCart cart, long total)
     {
-        var service = new PaymentIntentService();
+        var service = new PaymentIntentService(stripeClient);
 
-        if (string.IsNullOrEmpty(cart.PaymentIntentId))
+        if (!string.IsNullOrEmpty(cart.PaymentIntentId))
         {
-            var options = new PaymentIntentCreateOptions
+            var existing = await service.GetAsync(cart.PaymentIntentId);
+
+            // A finished intent can't be charged again, so fall through and start a new one
+            if (existing.Status is not ("succeeded" or "canceled"))
             {
-                Amount = total,
-                Currency = "usd",
-                PaymentMethodTypes = ["card"]
-            };
-            var intent = await service.CreateAsync(options);
-            cart.PaymentIntentId = intent.Id;
-            cart.ClientSecret = intent.ClientSecret;
+                if (existing.Amount != total)
+                {
+                    await service.UpdateAsync(cart.PaymentIntentId, new PaymentIntentUpdateOptions
+                    {
+                        Amount = total
+                    });
+                }
+
+                return;
+            }
         }
-        else
+
+        var intent = await service.CreateAsync(new PaymentIntentCreateOptions
         {
-            var options = new PaymentIntentUpdateOptions
-            {
-                Amount = total
-            };
-            await service.UpdateAsync(cart.PaymentIntentId, options);
-        }
+            Amount = total,
+            Currency = "usd",
+            PaymentMethodTypes = ["card"],
+            Metadata = new Dictionary<string, string> { [CartIdMetadataKey] = cart.Id }
+        });
+
+        cart.PaymentIntentId = intent.Id;
+        cart.ClientSecret = intent.ClientSecret;
     }
 
-    private async Task<long> ApplyDiscountAsync(AppCoupon appCoupon, long amount)
+    // The cart is written by the browser: take only product ids and quantities from it
+    private async Task ValidateItemsAsync(ShoppingCart cart)
     {
-        var couponService = new Stripe.CouponService();
+        if (cart.Items.Count == 0) throw new BusinessRuleException("Your cart is empty");
 
-        var coupon = await couponService.GetAsync(appCoupon.CouponId);
+        if (cart.Items.Exists(x => x.Quantity < 1))
+            throw new BusinessRuleException("Item quantities must be at least 1");
 
-        if (coupon.AmountOff.HasValue)
+        foreach (var group in cart.Items.GroupBy(x => x.ProductId))
         {
-            amount -= (long)coupon.AmountOff * 100;
-        }
+            var product = await unit.Repository<Core.Entities.Product>().GetByIdAsync(group.Key)
+                ?? throw new BusinessRuleException(
+                    $"{group.First().ProductName} is no longer available, please remove it from your cart");
 
-        if (coupon.PercentOff.HasValue)
-        {
-            var discount = amount * (coupon.PercentOff.Value / 100);
-            amount -= (long)discount;
-        }
-
-        return amount;
-    }
-
-    private long CalculateSubtotal(ShoppingCart cart)
-    {
-        var itemTotal = cart.Items.Sum(x => x.Quantity * x.Price * 100);
-        return (long)itemTotal;
-    }
-
-    private async Task ValidateCartItemsInCartAsync(ShoppingCart cart)
-    {
-        foreach (var item in cart.Items)
-        {
-            var productItem = await unit.Repository<Core.Entities.Product>()
-                .GetByIdAsync(item.ProductId) ?? throw new Exception("Problem getting product in cart");
-
-            if (item.Price != productItem.Price)
+            if (group.Sum(x => (long)x.Quantity) > product.QuantityInStock)
             {
-                item.Price = productItem.Price;
+                throw new BusinessRuleException(product.QuantityInStock > 0
+                    ? $"Only {product.QuantityInStock} of {product.Name} left in stock"
+                    : $"{product.Name} is out of stock");
+            }
+
+            foreach (var item in group)
+            {
+                item.Price = product.Price;
+                item.ProductName = product.Name;
+                item.PictureUrl = product.PictureUrl;
             }
         }
     }
 
-    private async Task<long?> GetShippingPriceAsync(ShoppingCart cart)
+    private async Task RefreshCouponAsync(ShoppingCart cart)
     {
-        if (cart.DeliveryMethodId.HasValue)
-        {
-            var deliveryMethod = await unit.Repository<DeliveryMethod>()
-                .GetByIdAsync((int)cart.DeliveryMethodId)
-                    ?? throw new Exception("Problem with delivery method");
+        if (cart.Coupon == null) return;
 
-            return (long)deliveryMethod.Price * 100;
-        }
+        cart.Coupon = await couponService.GetCouponFromPromoCode(cart.Coupon.PromotionCode)
+            ?? throw new BusinessRuleException("Your voucher code is no longer valid, please remove it");
+    }
 
-        return null;
+    private async Task<decimal> GetShippingPriceAsync(ShoppingCart cart)
+    {
+        if (!cart.DeliveryMethodId.HasValue) return 0;
+
+        var deliveryMethod = await unit.Repository<DeliveryMethod>().GetByIdAsync(cart.DeliveryMethodId.Value)
+            ?? throw new BusinessRuleException("Please select a delivery method");
+
+        return deliveryMethod.Price;
     }
 }

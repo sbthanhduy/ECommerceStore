@@ -6,7 +6,7 @@ export const orderCompleteGuard: CanActivateFn = (route, state) => {
   const orderService = inject(OrderService);
   const router = inject(Router);
 
-  if (orderService.orderComplete) {
+  if (orderService.completedOrder()) {
     return true;
   } else { 
     router.navigateByUrl('/shop');

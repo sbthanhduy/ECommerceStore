@@ -8,10 +8,13 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const snackbar = inject(SnackbarService);
   
+  const message = (err: HttpErrorResponse, fallback: string) =>
+    err.error?.title || err.error?.message || (typeof err.error === 'string' && err.error) || fallback;
+
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
       if (err.status === 400) {
-        if (err.error.errors) {
+        if (err.error?.errors) {
           const modelStateErrors = [];
           for (const key in err.error.errors) {
             if (err.error.errors[key]) {
@@ -20,17 +23,23 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           }
           throw modelStateErrors.flat();
         } else {
-          snackbar.error(err.error.title || err.error);
+          snackbar.error(message(err, 'Something went wrong'));
         }
       }
       if (err.status === 401) {
-        snackbar.error(err.error.title || err.error);
+        snackbar.error(message(err, 'Please log in'));
       }
       if (err.status === 403) {
         snackbar.error('Forbidden');
       }
       if (err.status === 404) {
         router.navigateByUrl('/not-found');
+      }
+      if (err.status === 409) {
+        snackbar.error(message(err, 'Please reload and try again'));
+      }
+      if (err.status === 429) {
+        snackbar.error('Too many requests, please wait a minute and try again');
       }
       if (err.status === 500) {
         const navigationExtras: NavigationExtras = {state: {error: err.error}}

@@ -26,12 +26,11 @@ public class TextEmbeddingGenerationService(): ITextEmbeddingGenerationService
         _client = new EmbeddingClient(apiOptions.Value.TextEmbeddingModelId,
             new ApiKeyCredential(apiOptions.Value.TextEmbeddingApiKey), options);
     }
-    public Task<IList<ReadOnlyMemory<float>>> GenerateEmbeddingsAsync(IList<string> data, Kernel? kernel = null,
+    public async Task<IList<ReadOnlyMemory<float>>> GenerateEmbeddingsAsync(IList<string> data, Kernel? kernel = null,
         CancellationToken cancellationToken = new CancellationToken())
     {
-        OpenAIEmbeddingCollection response = _client.GenerateEmbeddings(data, cancellationToken: cancellationToken);
-        var result = response.Select(embedding => embedding.ToFloats()).ToList();
-        return Task.FromResult<IList<ReadOnlyMemory<float>>>(result);
+        OpenAIEmbeddingCollection response = await _client.GenerateEmbeddingsAsync(data, cancellationToken: cancellationToken);
+        return response.Select(embedding => embedding.ToFloats()).ToList();
     }
 
     public IReadOnlyDictionary<string, object?> Attributes { get; }

@@ -10,7 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers;
 
-public class ProductsController(IUnitOfWork unit, IPhotoService photoService) : BaseApiController
+public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
+    IProductSearchIndex searchIndex, ILogger<ProductsController> logger) : BaseApiController
 {
     [Cache(600)]
     [HttpGet]
@@ -33,66 +34,69 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService) : 
         return product;
     }
 
-     [InvalidateCache("api/products|")]
-    // [Authorize(Roles = "Admin")]
+    [InvalidateCache("api/products")]
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<Product>> CreateProduct([FromForm]ProductDto productDto)
     {
-        var product = productDto.ToEntity();
+        if (productDto.Picture is not { Length: > 0 }) return BadRequest("A product picture is required");
 
         ImageUploadResult imageUploadResult = await photoService.AddPhotoAsync(productDto.Picture);
-        if (imageUploadResult.Error == null)
-        {
-            product.PictureUrl = imageUploadResult.SecureUrl.ToString();
-            product.PicturePublicId = imageUploadResult.PublicId;
-        }
+        if (imageUploadResult.Error != null) return BadRequest("The picture could not be uploaded");
+
+        var product = productDto.ToEntity(imageUploadResult.SecureUrl.ToString(), imageUploadResult.PublicId);
 
         unit.Repository<Product>().Add(product);
 
         if (await unit.Complete())
         {
-            return CreatedAtAction("GetProduct", new { id = product.Id }, new { createProductDto = productDto});
+            await UpdateSearchIndex(() => searchIndex.IndexAsync(product), product.Id);
+
+            return CreatedAtAction("GetProduct", new { id = product.Id }, product);
         }
 
         return BadRequest("Problem creating product");
     }
 
-    [InvalidateCache("api/products|")]
-    //[Authorize(Roles = "Admin")]
+    [InvalidateCache("api/products")]
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
-    public async Task<ActionResult> UpdateProduct(int id, ProductDto productDto)
+    public async Task<ActionResult> UpdateProduct(int id, [FromForm]ProductDto productDto)
     {
         var product = await unit.Repository<Product>().GetByIdAsync(id);
         if (product == null) return NotFound();
         
         product.MapFromDto(productDto);
 
-        if (productDto.Picture.Length > 0) 
+        string? replacedPictureId = null;
+
+        // Without a new picture the product keeps its current one
+        if (productDto.Picture is { Length: > 0 })
         {
-            if (!string.IsNullOrEmpty(product.PicturePublicId))
-            {
-                await photoService.DeletePhotoAsync(product.PicturePublicId);
-            }
             ImageUploadResult imageUploadResult = await photoService.AddPhotoAsync(productDto.Picture);
-            if (imageUploadResult.Error == null)
-            {
-                product.PictureUrl = imageUploadResult.SecureUrl.ToString();
-                product.PicturePublicId = imageUploadResult.PublicId;
-            }
+            if (imageUploadResult.Error != null) return BadRequest("The picture could not be uploaded");
+
+            replacedPictureId = product.PicturePublicId;
+            product.PictureUrl = imageUploadResult.SecureUrl.ToString();
+            product.PicturePublicId = imageUploadResult.PublicId;
         }
         
         unit.Repository<Product>().Update(product);
 
         if (await unit.Complete())
         {
+            if (!string.IsNullOrEmpty(replacedPictureId)) await photoService.DeletePhotoAsync(replacedPictureId);
+
+            await UpdateSearchIndex(() => searchIndex.IndexAsync(product), product.Id);
+
             return NoContent();
         }
 
         return BadRequest("Problem updating the product");
     }
 
-    [InvalidateCache("api/products|")]
-    //[Authorize(Roles = "Admin")]
+    [InvalidateCache("api/products")]
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> DeleteProduct(int id)
     {
@@ -100,15 +104,17 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService) : 
 
         if (product == null) return NotFound();
 
-        if (!string.IsNullOrEmpty(product.PicturePublicId))
-        {
-            await photoService.DeletePhotoAsync(product.PicturePublicId);
-        }
-        
         unit.Repository<Product>().Remove(product);
         
         if (await unit.Complete())
         {
+            if (!string.IsNullOrEmpty(product.PicturePublicId))
+            {
+                await photoService.DeletePhotoAsync(product.PicturePublicId);
+            }
+
+            await UpdateSearchIndex(() => searchIndex.RemoveAsync(id), id);
+
             return NoContent();
         }
 
@@ -133,8 +139,16 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService) : 
         return Ok(await unit.Repository<Product>().ListAsync(spec));
     }
 
-    private bool ProductExists(int id)
+    // Semantic search is an extra: an outage of the AI provider must not block catalogue changes
+    private async Task UpdateSearchIndex(Func<Task> update, int productId)
     {
-        return unit.Repository<Product>().Exists(id);
+        try
+        {
+            await update();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Search index not updated for product {ProductId}", productId);
+        }
     }
 }

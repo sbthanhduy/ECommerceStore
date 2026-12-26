@@ -13,7 +13,8 @@ public class ProductDto
     [Range(0.01, double.MaxValue, ErrorMessage = "Price must be greater than 0")]
     public decimal Price { get; set; }
 
-    public IFormFile Picture { get; set; } 
+    // Required when creating a product, optional when updating one
+    public IFormFile? Picture { get; set; }
 
     [Required]
     public string Type { get; set; } = string.Empty;
@@ -21,6 +22,6 @@ public class ProductDto
     [Required]
     public string Brand { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue, ErrorMessage = "Quantity in stock must be at least 1")]
+    [Range(0, int.MaxValue, ErrorMessage = "Quantity in stock cannot be negative")]
     public int QuantityInStock { get; set; }
 }

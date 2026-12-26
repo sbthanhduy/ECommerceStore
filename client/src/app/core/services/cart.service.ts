@@ -30,8 +30,9 @@ export class CartService {
       if (cart.coupon.amountOff) {
         discountValue = cart.coupon.amountOff;
       } else if (cart.coupon.percentOff) {
-        discountValue = subtotal * (cart.coupon.percentOff / 100);
+        discountValue = Math.round(subtotal * cart.coupon.percentOff) / 100;
       }
+      discountValue = Math.min(discountValue, subtotal);
     }
     
     const shipping = delivery ? delivery.price : 0;

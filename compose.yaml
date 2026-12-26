@@ -9,12 +9,23 @@
         condition: service_started
       redis:
         condition: service_started
+      redis_vector:
+        condition: service_started
     ports:
       - "5000:8080"
       - "5001:8081"
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sql,1433;Database=skinet;User Id=SA;Password=Password@1;TrustServerCertificate=True
+      - ConnectionStrings__Redis=redis:6379
+      - ConnectionStrings__RedisVector=redis_vector:6379
+      # Set these in a .env file next to this one (it is ignored by git)
+      - StripeSettings__SecretKey=${STRIPE_SECRET_KEY:-}
+      - StripeSettings__WhSecret=${STRIPE_WEBHOOK_SECRET:-}
+      - OpenAi__ChatCompletionApiKey=${OPENAI_API_KEY:-REPLACE_ME}
+      - OpenAi__TextEmbeddingApiKey=${OPENAI_API_KEY:-REPLACE_ME}
   sql:
     image: mcr.microsoft.com/azure-sql-edge
     environment:

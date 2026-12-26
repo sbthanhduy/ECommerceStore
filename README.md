@@ -23,26 +23,21 @@ cd client
 npm install
 ```
 
-6. Most of the functionality will work without Stripe but if you wish to see the payment functionality working too then you will need to create a Stripe account and populate the keys from Stripe.  In the API folder create a file called ‘appsettings.json’ with the following code:
+6. Most of the functionality will work without Stripe or OpenAI. To use payments and semantic search, store your own keys as user secrets, which keeps them out of git:
 
-```json
-{
-    "Logging": {
-      "LogLevel": {
-        "Default": "Information",
-        "Microsoft.AspNetCore": "Warning"
-      }
-    },
-    "StripeSettings": {
-      "PublishableKey": "pk_test_REPLACEME",
-      "SecretKey": "sk_test_REPLACEME",
-      "WhSecret": "whsec_REPLACEME"
-    },
-    "AllowedHosts": "*"
-  }
+```bash
+cd API
+dotnet user-secrets set "StripeSettings:SecretKey" "sk_test_REPLACEME"
+dotnet user-secrets set "StripeSettings:WhSecret" "whsec_REPLACEME"
+dotnet user-secrets set "OpenAi:ChatCompletionApiKey" "REPLACEME"
+dotnet user-secrets set "OpenAi:TextEmbeddingApiKey" "REPLACEME"
 ```
 
-7. To use the Stripe webhook you will also need to use the StripeCLI, and when you run this you will be given a whsec key which you will need to add to the appsettings.json.   To get this key and instructions on how to install the Stripe CLI you can go to your Stripe dashboad ⇒ Developers ⇒ Webhooks ⇒ Add local listener.   The whsec key will be visible in the terminal when you run Stripe.
+The matching Stripe publishable key goes in `client/src/environments`. In development an admin account is created from `AdminUser` in `appsettings.Development.json`. In production, set `AdminUser__Email`, `AdminUser__Password` and `Cors__AllowedOrigins__0` as environment variables.
+
+Run the tests with `dotnet test`.
+
+7. To use the Stripe webhook you will also need to use the StripeCLI, and when you run this you will be given a whsec key which you will need to add to the user secrets (see step 6).   To get this key and instructions on how to install the Stripe CLI you can go to your Stripe dashboad ⇒ Developers ⇒ Webhooks ⇒ Add local listener.   The whsec key will be visible in the terminal when you run Stripe.
 8. Once you have the Stripe CLI you can then run this so it listens to stripe events and forward them to the .Net API:
 
 ```bash
@@ -50,14 +45,14 @@ npm install
 stripe login
 
 # listen to stripe events and forward them to the API
-stripe listen --forward-to https://localhost:5001/api/payments/webhook -e payment_intent.succeeded
+stripe listen --forward-to https://localhost:5001/api/payments/webhook -e payment_intent.succeeded,payment_intent.payment_failed
 ```
 
 9. The app uses both Sql Server and Redis.   To start these services then you need to run this command from the solution folder.  These are both configured to run on their default ports so ensure you do not have a conflicting DB server running on either port 1433 or port 6379 on your computer:
 
 ```bash
 # in the skinet-2024 folder (root directory of the app)
-docker compose up -d 
+docker compose up -d sql redis redis_vector
 ```
 
 10. You can then run the app and browse to it locally by running:

@@ -70,6 +70,13 @@ export class ProductDetailsComponent implements OnInit {
     this.quantity = this.quantityInCart || 1;
   }
 
+  canUpdateCart() {
+    if (!this.product || !Number.isInteger(this.quantity) || this.quantity < 0) return false;
+    // Lowering the quantity must stay possible when the stock has dropped below it
+    return this.quantity < this.quantityInCart ||
+      (this.quantity > this.quantityInCart && this.quantity <= this.product.quantityInStock);
+  }
+
   getButtonText() {
     return this.quantityInCart > 0 ? 'Update cart' : 'Add to cart'
   }

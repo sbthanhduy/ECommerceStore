@@ -1,0 +1,29 @@
+using System.Threading.RateLimiting;
+
+namespace API.RequestHelpers;
+
+public static class RateLimitPolicies
+{
+    /// <summary>Endpoints worth guessing against: passwords and voucher codes.</summary>
+    public const string Sensitive = "sensitive";
+
+    /// <summary>Endpoints where every call costs money at the AI provider.</summary>
+    public const string Ai = "ai";
+
+    public static IServiceCollection AddStoreRateLimits(this IServiceCollection services)
+    {
+        return services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(Sensitive, context => PerMinute(context, 20));
+            options.AddPolicy(Ai, context => PerMinute(context, 15));
+        });
+    }
+
+    private static RateLimitPartition<string> PerMinute(HttpContext context, int limit)
+    {
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1) });
+    }
+}

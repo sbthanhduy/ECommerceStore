@@ -1,15 +1,18 @@
 ﻿using System.Security.Claims;
 using API.DTOs;
 using API.Extensions;
+using API.RequestHelpers;
 using Core.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace API.Controllers;
 
 public class AccountController(SignInManager<AppUser> signInManager) : BaseApiController
 {
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     [HttpPost("register")]
     public async Task<ActionResult> Register(RegisterDto registerDto)
     {
@@ -92,11 +95,12 @@ public class AccountController(SignInManager<AppUser> signInManager) : BaseApiCo
 
     [Authorize]
     [HttpPost("reset-password")]
-    public async Task<ActionResult> ResetPassword(string currentPassword, string newPassword)
+    public async Task<ActionResult> ResetPassword(ChangePasswordDto changePasswordDto)
     {
         var user = await signInManager.UserManager.GetUserByEmail(User);
 
-        var result = await signInManager.UserManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        var result = await signInManager.UserManager.ChangePasswordAsync(user,
+            changePasswordDto.CurrentPassword, changePasswordDto.NewPassword);
 
         if (result.Succeeded)
         {

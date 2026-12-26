@@ -1,42 +1,37 @@
-﻿using Core.Entities;
+using Core.Entities;
 using Core.Interfaces;
-using Microsoft.Extensions.Configuration;
 using Stripe;
 
 namespace Infrastructure.Services;
 
-public class CouponService : ICouponService
+public class CouponService(IStripeClient stripeClient) : ICouponService
 {
-    public CouponService(IConfiguration config)
-    {
-        StripeConfiguration.ApiKey = config["StripeSettings:SecretKey"];
-    }
-
     public async Task<AppCoupon?> GetCouponFromPromoCode(string code)
     {
-        var promotionService = new PromotionCodeService();
+        if (string.IsNullOrWhiteSpace(code)) return null;
+
+        var promotionService = new PromotionCodeService(stripeClient);
 
         var options = new PromotionCodeListOptions
         {
-            Code = code
+            Code = code,
+            Active = true
         };
 
         var promotionCodes = await promotionService.ListAsync(options);
 
         var promotionCode = promotionCodes.FirstOrDefault();
 
-        if (promotionCode != null && promotionCode.Coupon != null)
-        {
-            return new AppCoupon
-            {
-                Name = promotionCode.Coupon.Name,
-                AmountOff = promotionCode.Coupon.AmountOff,
-                PercentOff = promotionCode.Coupon.PercentOff,
-                CouponId = promotionCode.Coupon.Id,
-                PromotionCode = promotionCode.Code
-            };
-        }
+        if (promotionCode?.Coupon is not { Valid: true } coupon) return null;
 
-        return null;
+        return new AppCoupon
+        {
+            Name = coupon.Name ?? promotionCode.Code,
+            // Stripe amounts are in cents, the rest of the app works in dollars
+            AmountOff = coupon.AmountOff / 100m,
+            PercentOff = coupon.PercentOff,
+            CouponId = coupon.Id,
+            PromotionCode = promotionCode.Code
+        };
     }
 }

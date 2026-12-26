@@ -1,9 +1,12 @@
 ﻿using Core.Entities;
 using Core.Interfaces;
+using API.RequestHelpers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace API.Controllers;
 
+[EnableRateLimiting(RateLimitPolicies.Sensitive)]
 public class CouponsController(ICouponService couponService) : BaseApiController
 {
     [HttpGet("{code}")]

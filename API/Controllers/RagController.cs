@@ -6,6 +6,7 @@ using Core.Interfaces;
 using Core.Specifications;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.VectorData;
 using Microsoft.SemanticKernel;
@@ -18,8 +19,7 @@ using Microsoft.SemanticKernel.Embeddings;
 
 namespace API.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
+[EnableRateLimiting(RateLimitPolicies.Ai)]
 public class RagController(IVectorStoreRecordCollection<string, ProductVector> vectorStoreRecordCollection,
     ITextEmbeddingGenerationService textEmbeddingGenerationService,
     Kernel kernel, 
@@ -42,7 +42,9 @@ public class RagController(IVectorStoreRecordCollection<string, ProductVector> v
         }
         
        
-        var result = await unitOfWork.Repository<Product>().GetOfIdsAsync(ids);
+        var products = await unitOfWork.Repository<Product>().GetOfIdsAsync(ids);
+        // The database returns them in its own order, put the best match first again
+        var result = products.OrderBy(x => ids.IndexOf(x.Id)).ToList();
         var count = result.Count;
         var pagination = new Pagination<Product>(1, count, count, result);
 
@@ -86,7 +88,23 @@ public class RagController(IVectorStoreRecordCollection<string, ProductVector> v
         {
             return Array.Empty<string>();
         }
-        var features = JsonSerializer.Deserialize<IReadOnlyList<string>>(result);
-        return Ok(features);
+        return Ok(ParseFeatures(result));
+    }
+
+    // Models often wrap the list in a markdown code block or add a sentence around it
+    private static IReadOnlyList<string> ParseFeatures(string answer)
+    {
+        var start = answer.IndexOf('[');
+        var end = answer.LastIndexOf(']');
+        if (start < 0 || end < start) return [];
+
+        try
+        {
+            return JsonSerializer.Deserialize<IReadOnlyList<string>>(answer[start..(end + 1)]) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
     }
 }

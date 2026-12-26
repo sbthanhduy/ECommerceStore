@@ -10,6 +10,7 @@ import {MatCheckboxChange, MatCheckboxModule} from '@angular/material/checkbox';
 import { StepperSelectionEvent } from '@angular/cdk/stepper';
 import { Address } from '../../shared/models/user';
 import { firstValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AccountService } from '../../core/services/account.service';
 import { CheckoutDeliveryComponent } from "./checkout-delivery/checkout-delivery.component";
 import { CheckoutReviewComponent } from "./checkout-review/checkout-review.component";
@@ -94,7 +95,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         const result = await this.stripeService.createConfirmationToken();
         if (result.error) throw new Error(result.error.message);
         this.confirmationToken = result.confirmationToken;
-        console.log(this.confirmationToken);
       }
     } catch (error: any) {
       this.snackbar.error(error.message);
@@ -121,19 +121,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.loading = true;
     try {
       if (this.confirmationToken) {
+        // Save the order before charging, so a payment can never end up without an order
+        const orderToCreate = await this.createOrderModel();
+        const order = await firstValueFrom(this.orderService.createOrder(orderToCreate));
         const result = await this.stripeService.confirmPayment(this.confirmationToken);
 
         if (result.paymentIntent?.status === 'succeeded') {
-          const order = await this.createOrderModel();
-          const orderResult = await firstValueFrom(this.orderService.createOrder(order));
-          if (orderResult) {
-            this.orderService.orderComplete = true;
-            this.cartService.deleteCart();
-            this.cartService.selectedDelivery.set(null);
-            this.router.navigateByUrl('/checkout/success');
-          } else {
-            throw new Error('Order creation failed');
-          } 
+          this.orderService.completedOrder.set(order);
+          this.cartService.deleteCart();
+          this.cartService.selectedDelivery.set(null);
+          this.router.navigateByUrl('/checkout/success');
         } else if (result.error) {
           throw new Error(result.error.message);
         } else {
@@ -141,7 +138,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         }
       }
     } catch (error: any) {
-      this.snackbar.error(error.message || 'Something went wrong');
+      // Failed API calls have already been reported by the error interceptor
+      if (!(error instanceof HttpErrorResponse)) {
+        this.snackbar.error(error.message || 'Something went wrong');
+      }
       stepper.previous();
     } finally {
       this.loading = false;
@@ -160,14 +160,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return {
       cartId: cart.id,
       paymentSummary: {
-        last4: +card.last4,
+        last4: card.last4,
         brand: card.brand,
         expMonth: card.exp_month,
         expYear: card.exp_year
       },
       deliveryMethodId: cart.deliveryMethodId,
-      shippingAddress,
-      discount: this.cartService.totals()?.discount
+      shippingAddress
     }
   }
 

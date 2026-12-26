@@ -1,4 +1,4 @@
-﻿using Core.Entities;
+using Core.Entities;
 using Core.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,6 +17,11 @@ public class CartController(ICartService cartService) : BaseApiController
     [HttpPost]
     public async Task<ActionResult<ShoppingCart>> UpdateCart(ShoppingCart cart)
     {
+        // Payment details are set by the server only, never taken from the browser
+        var existingCart = await cartService.GetCartAsync(cart.Id);
+        cart.PaymentIntentId = existingCart?.PaymentIntentId;
+        cart.ClientSecret = existingCart?.ClientSecret;
+
         var updatedCart = await cartService.SetCartAsync(cart);
 
         if (updatedCart == null) return BadRequest("Problem with cart");
@@ -27,9 +32,8 @@ public class CartController(ICartService cartService) : BaseApiController
     [HttpDelete]
     public async Task<ActionResult> DeleteCart(string id)
     {
-        var result = await cartService.DeleteCartAsync(id);
-
-        if (!result) return BadRequest("Problem deleting cart");
+        // The cart may already be gone: the Stripe webhook also clears it once paid
+        await cartService.DeleteCartAsync(id);
 
         return Ok();
     }

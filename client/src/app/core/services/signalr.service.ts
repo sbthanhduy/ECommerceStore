@@ -12,6 +12,8 @@ export class SignalrService {
   orderSignal = signal<Order | null>(null);
 
   createHubConnection() {
+    if (this.hubConnection && this.hubConnection.state !== HubConnectionState.Disconnected) return;
+
     this.hubConnection = new HubConnectionBuilder()
       .withUrl(this.hubUrl, {
         withCredentials: true
@@ -28,7 +30,7 @@ export class SignalrService {
   }
   
   stopHubConnection() {
-    if (this.hubConnection?.state === HubConnectionState.Connected) {
+    if (this.hubConnection && this.hubConnection.state !== HubConnectionState.Disconnected) {
       this.hubConnection.stop().catch(error => console.log(error))
     }
   }

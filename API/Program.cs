@@ -1,4 +1,5 @@
 using API.Middleware;
+using API.RequestHelpers;
 using API.SignalR;
 using Core.Entities;
 using Core.Interfaces;
@@ -20,6 +21,8 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using StackExchange.Redis;
+using Stripe;
+using CouponService = Infrastructure.Services.CouponService;
 #pragma warning disable SKEXP0001
 #pragma warning disable SKEXP0010
 
@@ -51,10 +54,13 @@ kernelBuilder.AddVectorStoreTextSearch<ProductVector>(
 
 builder.Services.Configure<OpenAiSettings>(builder.Configuration.GetSection("OpenAi"));
 builder.Services.AddScoped<ITextEmbeddingGenerationService, TextEmbeddingGenerationService>();
+builder.Services.AddScoped<IProductSearchIndex, ProductSearchIndex>();
+builder.Services.AddHostedService<SearchIndexBackfillService>();
 
 builder.Services.AddDbContext<StoreContext>(opt =>
 {
-    opt.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+    opt.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+        sql => sql.EnableRetryOnFailure());
 });
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
@@ -77,27 +83,36 @@ builder.Services.AddIdentityApiEndpoints<AppUser>()
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<StoreContext>();
 
+var stripeKey = builder.Configuration["StripeSettings:SecretKey"];
+builder.Services.AddSingleton<IStripeClient>(
+    new StripeClient(string.IsNullOrWhiteSpace(stripeKey) ? null : stripeKey));
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<ICouponService, CouponService>();
 builder.Services.AddScoped<IPhotoService, PhotoService>();
 builder.Services.AddSignalR();
+builder.Services.AddStoreRateLimits();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 app.UseMiddleware<ExceptionMiddleware>();
 
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:4200", "https://localhost:4200"];
+
 app.UseCors(x => x.AllowAnyHeader().AllowAnyMethod().AllowCredentials()
-    .WithOrigins("http://localhost:4200","https://localhost:4200"));
+    .WithOrigins(allowedOrigins));
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapControllers();
-app.MapGroup("api").MapIdentityApi<AppUser>(); // api/login
+app.MapGroup("api").MapIdentityApi<AppUser>() // api/login
+    .RequireRateLimiting(RateLimitPolicies.Sensitive);
 app.MapHub<NotificationHub>("/hub/notifications");
 app.MapFallbackToController("Index", "Fallback");
 
@@ -107,15 +122,12 @@ try
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<StoreContext>();
     var userManager = services.GetRequiredService<UserManager<AppUser>>();
-    var textEmbeddingGenerationService = services.GetRequiredService<ITextEmbeddingGenerationService>();
-    var vectorStoreRecordCollection =
-        services.GetRequiredService<IVectorStoreRecordCollection<string, ProductVector>>();
     await context.Database.MigrateAsync();
-    await StoreContextSeed.SeedAsync(context, userManager, textEmbeddingGenerationService, vectorStoreRecordCollection);
+    await StoreContextSeed.SeedAsync(context, userManager, app.Configuration);
 }
 catch (Exception ex)
 {
-    Console.WriteLine(ex);
+    app.Logger.LogCritical(ex, "Database migration or seeding failed");
     throw;
 }
 
