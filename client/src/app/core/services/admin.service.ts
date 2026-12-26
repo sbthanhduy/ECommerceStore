@@ -26,8 +26,26 @@ export class AdminService {
     return this.http.get<Order>(this.baseUrl + 'admin/orders/' + id);
   }
 
-  refundOrder(id: number) {
-    return this.http.post<Order>(this.baseUrl + 'admin/orders/refund/' + id, {});
+  refundOrder(id: number, amount: number | null = null, restock = false) {
+    return this.http.post<Order>(this.baseUrl + 'admin/orders/refund/' + id, {amount, restock});
+  }
+
+  shipOrder(id: number, carrier: string, trackingNumber: string) {
+    return this.http.post<Order>(`${this.baseUrl}admin/orders/${id}/ship`, {carrier, trackingNumber});
+  }
+
+  markDelivered(id: number) {
+    return this.http.post<Order>(`${this.baseUrl}admin/orders/${id}/deliver`, {});
+  }
+
+  saveProduct(product: FormData, id?: number) {
+    return id
+      ? this.http.put(this.baseUrl + 'products/' + id, product)
+      : this.http.post(this.baseUrl + 'products', product);
+  }
+
+  deleteProduct(id: number) {
+    return this.http.delete(this.baseUrl + 'products/' + id);
   }
 
 }

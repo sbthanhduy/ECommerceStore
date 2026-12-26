@@ -25,8 +25,20 @@
                     </dl>
                     <dl>
                         <dt class="font-medium">Order status</dt>
-                        <dd class="mt-1 font-light">{{order.status}}</dd>
+                        <dd class="mt-1 font-light">{{order.status | orderStatus}}</dd>
                     </dl>
+                    @if (order.trackingNumber) {
+                        <dl>
+                            <dt class="font-medium">Shipped {{order.shippedAt | date}}</dt>
+                            <dd class="mt-1 font-light">{{order.carrier}}, tracking number {{order.trackingNumber}}</dd>
+                        </dl>
+                    }
+                    @if (order.deliveredAt) {
+                        <dl>
+                            <dt class="font-medium">Delivered</dt>
+                            <dd class="mt-1 font-light">{{order.deliveredAt | date}}</dd>
+                        </dl>
+                    }
                     <dl>
                         <dt class="font-medium">Order date</dt>
                         <dd class="mt-1 font-light">{{order.orderDate | date: 'medium'}}</dd>
@@ -86,10 +98,21 @@
                             {{order.total | currency}}
                         </dd>
                     </dl>
+                    @if (order.refundedAmount > 0) {
+                        <dl class="flex items-center justify-between gap-4">
+                            <dt class="font-medium text-gray-500">Refunded</dt>
+                            <dd class="font-medium text-gray-900">{{order.refundedAmount | currency}}</dd>
+                        </dl>
+                    }
                 </div>
                  
             </div>
 
+            @if (isAdmin()) {
+                <app-order-admin-actions [order]="order" (orderChange)="order = $event" />
+            } @else if (canCancel) {
+                <button class="mt-6" mat-stroked-button color="warn" (click)="cancelOrder()">Cancel order</button>
+            }
         </div>
     </mat-card>
 }

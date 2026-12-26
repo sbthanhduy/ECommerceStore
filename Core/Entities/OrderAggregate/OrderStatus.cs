@@ -6,5 +6,8 @@ public enum OrderStatus
     PaymentReceived,
     PaymentFailed,
     PaymentMismatch,
-    Refunded
+    Refunded,
+    Shipped,
+    Delivered,
+    Cancelled
 }

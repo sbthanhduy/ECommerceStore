@@ -12,6 +12,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import {MatTabsModule} from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { DialogService } from '../../core/services/dialog.service';
+import { OrderStatusPipe } from '../../shared/pipes/order-status.pipe';
+import { CatalogComponent } from './catalog/catalog.component';
 
 @Component({
   selector: 'app-admin',
@@ -27,7 +29,9 @@ import { DialogService } from '../../core/services/dialog.service';
     MatLabel,
     MatTooltipModule,
     MatTabsModule,
-    RouterLink
+    RouterLink,
+    CatalogComponent,
+    OrderStatusPipe
   ],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss'
@@ -39,7 +43,9 @@ export class AdminComponent implements OnInit {
   private dialogService = inject(DialogService);
   orderParams = new OrderParams();
   totalItems = 0;
-  statusOptions = ['All', 'PaymentReceived', 'PaymentMismatch', 'Refunded', 'Pending'];
+  statusOptions = ['All', 'PaymentReceived', 'Shipped', 'Delivered', 'Refunded', 'Cancelled',
+    'PaymentMismatch', 'PaymentFailed', 'Pending'];
+  refundable = ['PaymentReceived', 'PaymentMismatch', 'Shipped', 'Delivered'];
 
   ngOnInit(): void {
     this.loadOrders();
@@ -71,7 +77,7 @@ export class AdminComponent implements OnInit {
   async openConfirmDialog(id: number) {
     const confirmed = await this.dialogService.confirm(
       'Confirm refund',
-      'Are you sure you want to issue this refund? This cannot be undone'
+      'Refund everything that is left of this payment? This cannot be undone. Open the order for a partial refund'
     )
 
     if (confirmed) this.refundOrder(id);

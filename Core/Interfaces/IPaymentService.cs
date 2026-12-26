@@ -10,7 +10,13 @@ public interface IPaymentService
     /// Returns null if the cart does not exist.
     /// </summary>
     Task<PricedCart?> CreateOrUpdatePaymentIntent(string cartId);
-    Task<string> RefundPayment(string paymentIntentId);
+
+    /// <param name="amountInCents">Null refunds everything that is left of the payment.</param>
+    /// <param name="idempotencyKey">Repeating a call with the same key never refunds twice.</param>
+    Task RefundPayment(string paymentIntentId, long? amountInCents, string idempotencyKey);
+
+    /// <summary>Makes sure the payment can no longer be completed. False if it already went through.</summary>
+    Task<bool> CancelPayment(string paymentIntentId);
 }
 
 public record PricedCart(ShoppingCart Cart, CartTotals Totals);

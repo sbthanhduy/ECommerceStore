@@ -9,6 +9,10 @@ import { AddressPipe } from "../../../shared/pipes/address.pipe";
 import { PaymentCardPipe } from "../../../shared/pipes/payment-card.pipe";
 import { AccountService } from '../../../core/services/account.service';
 import { AdminService } from '../../../core/services/admin.service';
+import { DialogService } from '../../../core/services/dialog.service';
+import { SnackbarService } from '../../../core/services/snackbar.service';
+import { OrderStatusPipe } from '../../../shared/pipes/order-status.pipe';
+import { OrderAdminActionsComponent } from '../admin-actions/order-admin-actions.component';
 
 @Component({
   selector: 'app-order-detailed',
@@ -20,7 +24,9 @@ import { AdminService } from '../../../core/services/admin.service';
     CurrencyPipe,
     AddressPipe,
     PaymentCardPipe,
-    RouterLink
+    RouterLink,
+    OrderStatusPipe,
+    OrderAdminActionsComponent
 ],
   templateUrl: './order-detailed.component.html',
   styleUrl: './order-detailed.component.scss'
@@ -31,11 +37,32 @@ export class OrderDetailedComponent implements OnInit {
   private accountService = inject(AccountService);
   private adminService = inject(AdminService);
   private router = inject(Router);
+  private dialogService = inject(DialogService);
+  private snack = inject(SnackbarService);
+  isAdmin = this.accountService.isAdmin;
   order?: Order;
   buttonText = this.accountService.isAdmin() ? 'Return to admin' : 'Return to orders'
 
   ngOnInit(): void {
     this.loadOrder();
+  }
+
+  get canCancel() {
+    return ['Pending', 'PaymentFailed', 'PaymentReceived'].includes(this.order?.status ?? '');
+  }
+
+  async cancelOrder() {
+    if (!this.order) return;
+    const confirmed = await this.dialogService.confirm('Cancel order',
+      'Are you sure? If you have already paid, you will get your money back');
+    if (!confirmed) return;
+
+    this.orderService.cancelOrder(this.order.id).subscribe({
+      next: order => {
+        this.order = order;
+        this.snack.success('Your order has been cancelled');
+      }
+    });
   }
 
   onReturnClick() {

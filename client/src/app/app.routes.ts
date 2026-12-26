@@ -13,6 +13,8 @@ export const routes: Routes = [
     {path: '', component: HomeComponent},
     {path: 'shop', component: ShopComponent},
     {path: 'shop/:id', component: ProductDetailsComponent},
+    {path: 'wishlist', loadComponent: () => import('./features/wishlist/wishlist.component')
+        .then(c => c.WishlistComponent), canActivate: [authGuard]},
     {path: 'cart', component: CartComponent},
     {path: 'checkout', loadChildren: () => import('./features/checkout/routes')
         .then(r => r.checkoutRoutes)},

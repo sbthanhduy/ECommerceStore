@@ -1,0 +1,46 @@
+<h2 mat-dialog-title>{{product ? 'Edit product' : 'New product'}}</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+    <mat-dialog-content>
+        <mat-form-field appearance="outline" class="w-full mt-2">
+            <mat-label>Name</mat-label>
+            <input matInput formControlName="name">
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Description</mat-label>
+            <textarea matInput formControlName="description" rows="4"></textarea>
+        </mat-form-field>
+        <div class="grid grid-cols-2 gap-x-4">
+            <mat-form-field appearance="outline">
+                <mat-label>Brand</mat-label>
+                <input matInput formControlName="brand">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+                <mat-label>Type</mat-label>
+                <input matInput formControlName="type">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+                <mat-label>Price in dollars</mat-label>
+                <input matInput type="number" min="0.01" step="0.01" formControlName="price">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+                <mat-label>In stock</mat-label>
+                <input matInput type="number" min="0" step="1" formControlName="quantityInStock">
+            </mat-form-field>
+        </div>
+        <label class="block">
+            <span class="block mb-1">{{product ? 'Replace picture (optional)' : 'Picture'}}</span>
+            <input type="file" accept="image/*" (change)="onPictureSelected($event)">
+        </label>
+        @if (errors.length > 0) {
+            <ul class="mt-3 p-4 pl-8 list-disc bg-red-100 text-red-600">
+                @for (error of errors; track $index) {
+                    <li>{{error}}</li>
+                }
+            </ul>
+        }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+        <button mat-button type="button" mat-dialog-close>Cancel</button>
+        <button mat-flat-button type="submit" [disabled]="form.invalid || saving || (!product && !picture)">Save</button>
+    </mat-dialog-actions>
+</form>

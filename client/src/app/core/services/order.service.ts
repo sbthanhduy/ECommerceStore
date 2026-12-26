@@ -15,6 +15,10 @@ export class OrderService {
     return this.http.post<Order>(this.baseUrl + 'orders', orderToCreate);
   }
 
+  cancelOrder(id: number) {
+    return this.http.post<Order>(`${this.baseUrl}orders/${id}/cancel`, {});
+  }
+
   getOrdersForUser() {
     return this.http.get<Order[]>(this.baseUrl + 'orders');
   }

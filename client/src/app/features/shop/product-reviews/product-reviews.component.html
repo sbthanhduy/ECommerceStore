@@ -1,0 +1,48 @@
+@if (data) {
+    <h2 class="text-xl font-semibold">
+        Reviews
+        @if (data.count > 0) {
+            <span class="font-normal text-gray-500">{{data.averageRating}} out of 5 ({{data.count}})</span>
+        }
+    </h2>
+
+    @if (data.canReview) {
+        <form (ngSubmit)="save()" class="my-4 max-w-xl">
+            <div>
+                @for (star of stars; track star) {
+                    <button mat-icon-button type="button" (click)="rating = star"
+                        [attr.aria-label]="star + ' stars'" [attr.aria-pressed]="rating === star">
+                        <mat-icon class="text-yellow-500">{{star <= rating ? 'star' : 'star_border'}}</mat-icon>
+                    </button>
+                }
+            </div>
+            <mat-form-field appearance="outline" class="w-full">
+                <mat-label>Your review</mat-label>
+                <textarea matInput name="comment" rows="3" maxlength="2000" [(ngModel)]="comment"></textarea>
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="rating === 0 || !comment.trim()">Save review</button>
+        </form>
+    }
+
+    @for (review of data.reviews; track review.id) {
+        <div class="py-4 border-b border-gray-200">
+            <div class="flex items-center gap-2">
+                <span class="text-yellow-500" [attr.aria-label]="review.rating + ' out of 5'">
+                    {{'★'.repeat(review.rating)}}{{'☆'.repeat(5 - review.rating)}}
+                </span>
+                <span class="font-medium">{{review.authorName}}</span>
+                <span class="text-sm text-gray-500">{{review.createdAt | date}}</span>
+                @if (review.isMine || accountService.isAdmin()) {
+                    <button mat-button color="warn" (click)="delete(review)">Delete</button>
+                }
+            </div>
+            <p class="mt-1 text-gray-700 whitespace-pre-line">{{review.comment}}</p>
+        </div>
+    } @empty {
+        <p class="mt-2 text-gray-500">No reviews yet</p>
+    }
+
+    @if (data.reviews.length < data.count) {
+        <button mat-stroked-button class="mt-4" (click)="loadMore()">Show more</button>
+    }
+}

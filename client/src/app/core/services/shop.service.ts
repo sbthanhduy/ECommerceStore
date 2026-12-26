@@ -2,6 +2,7 @@ import {HttpClient, HttpParams} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {Pagination} from '../../shared/models/pagination';
 import {Product} from '../../shared/models/product';
+import {ProductReviews} from '../../shared/models/review';
 import {ShopParams} from '../../shared/models/shopParams';
 import {environment} from '../../../environments/environment';
 
@@ -55,6 +56,24 @@ export class ShopService {
     return this.http.get<string[]>(this.baseUrl + 'products/types').subscribe({
       next: response => this.types = response,
     })
+  }
+
+  // Brands and types are loaded once; a changed product can add or remove one
+  resetFilters() {
+    this.brands = [];
+    this.types = [];
+  }
+
+  getReviews(productId: number, pageIndex: number) {
+    return this.http.get<ProductReviews>(`${this.baseUrl}products/${productId}/reviews`, {params: {pageIndex}});
+  }
+
+  saveReview(productId: number, rating: number, comment: string) {
+    return this.http.put(`${this.baseUrl}products/${productId}/reviews`, {rating, comment});
+  }
+
+  deleteReview(productId: number, id: number) {
+    return this.http.delete(`${this.baseUrl}products/${productId}/reviews/${id}`);
   }
 
   getProductsSemantic(query: string) {

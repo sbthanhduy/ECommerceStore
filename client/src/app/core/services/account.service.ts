@@ -30,6 +30,22 @@ export class AccountService {
     return this.http.post(this.baseUrl + 'account/register', values);
   }
 
+  confirmEmail(userId: string, code: string) {
+    return this.http.post(this.baseUrl + 'account/confirm-email', {userId, code});
+  }
+
+  resendConfirmation() {
+    return this.http.post(this.baseUrl + 'account/resend-confirmation', {});
+  }
+
+  forgotPassword(email: string) {
+    return this.http.post(this.baseUrl + 'account/forgot-password', {email});
+  }
+
+  resetPassword(values: {email: string, code: string, newPassword: string}) {
+    return this.http.post(this.baseUrl + 'account/reset-password', values);
+  }
+
   getUserInfo() {
     return this.http.get<User>(this.baseUrl + 'account/user-info').pipe(
       map(user => {

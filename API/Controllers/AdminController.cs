@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class AdminController(IUnitOfWork unit, IPaymentService paymentService) : BaseApiController
+public class AdminController(IUnitOfWork unit, IOrderFulfilmentService fulfilment) : BaseApiController
 {
     [HttpGet("orders")]
     public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetOrders([FromQuery]OrderSpecParams specParams)
@@ -32,29 +32,26 @@ public class AdminController(IUnitOfWork unit, IPaymentService paymentService) :
         return order.ToDto();
     }
 
-    [HttpPost("orders/refund/{id:int}")]
-    public async Task<ActionResult<OrderDto>> RefundOrder(int id)
+    [HttpPost("orders/{id:int}/ship")]
+    public async Task<ActionResult<OrderDto>> ShipOrder(int id, ShipOrderDto dto)
     {
-        var spec = new OrderSpecification(id);
+        return ToResult(await fulfilment.ShipAsync(id, dto.Carrier, dto.TrackingNumber));
+    }
 
-        var order = await unit.Repository<Order>().GetEntityWithSpec(spec);
+    [HttpPost("orders/{id:int}/deliver")]
+    public async Task<ActionResult<OrderDto>> MarkOrderDelivered(int id)
+    {
+        return ToResult(await fulfilment.MarkDeliveredAsync(id));
+    }
 
-        if (order == null) return BadRequest("No order with that id");
+    [HttpPost("orders/refund/{id:int}")]
+    public async Task<ActionResult<OrderDto>> RefundOrder(int id, RefundOrderDto dto)
+    {
+        return ToResult(await fulfilment.RefundAsync(id, dto.Amount, dto.Restock));
+    }
 
-        if (order.Status == OrderStatus.Pending)
-            return BadRequest("Payment not received for this order");
-
-        var result = await paymentService.RefundPayment(order.PaymentIntentId);
-
-        if (result == "succeeded")
-        {
-            order.Status = OrderStatus.Refunded;
-
-            await unit.Complete();
-
-            return order.ToDto();
-        }
-
-        return BadRequest("Problem refunding order");
+    private ActionResult<OrderDto> ToResult(Order? order)
+    {
+        return order == null ? BadRequest("No order with that id") : order.ToDto();
     }
 }

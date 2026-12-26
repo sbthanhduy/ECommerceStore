@@ -14,7 +14,7 @@ using Stripe;
 namespace API.Controllers;
 
 public class PaymentsController(IPaymentService paymentService, ICartService cartService,
-    IUnitOfWork unit, IResponseCacheService cacheService, ILogger<PaymentsController> logger, 
+    IUnitOfWork unit, StoreEmails emails, IResponseCacheService cacheService, ILogger<PaymentsController> logger, 
     IConfiguration config, IHubContext<NotificationHub> hubContext) : BaseApiController
 {
     private readonly string _whSecret = config["StripeSettings:WhSecret"]!;
@@ -88,6 +88,7 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
         {
             order.Status = OrderStatus.PaymentReceived;
             await RemoveFromStock(order);
+            unit.Repository<OutboxEmail>().Add(emails.OrderConfirmation(order));
         }
         else
         {
@@ -95,7 +96,7 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
             logger.LogError("Order {OrderId} total does not match payment {PaymentIntentId}", order.Id, intent.Id);
         }
 
-        // Status and stock are saved together. If someone else changed the stock meanwhile this
+        // Status, stock and email are saved together. If someone else changed the stock meanwhile this
         // throws, nothing is saved, and Stripe's retry runs it again on fresh numbers.
         await unit.Complete();
 

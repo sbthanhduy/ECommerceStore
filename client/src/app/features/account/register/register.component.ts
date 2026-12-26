@@ -44,7 +44,7 @@ export class RegisterComponent {
   onSubmit() {
     this.accountService.register(this.registerForm.value).subscribe({
       next: () => {
-        this.snack.success('Registration successful - you can now login');
+        this.snack.success('Registration successful - check your email to confirm your address');
         this.router.navigateByUrl('/account/login');
       },
       error: errors => this.validationErrors = errors

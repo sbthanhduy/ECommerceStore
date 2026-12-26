@@ -24,4 +24,7 @@ public class ProductDto
 
     [Range(0, int.MaxValue, ErrorMessage = "Quantity in stock cannot be negative")]
     public int QuantityInStock { get; set; }
+
+    // The stock when the edit form was opened. Items sold since then would otherwise come back.
+    public int? OriginalQuantityInStock { get; set; }
 }

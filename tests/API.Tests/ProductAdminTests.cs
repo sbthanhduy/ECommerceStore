@@ -91,6 +91,16 @@ public sealed class ProductAdminTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Stock_edited_from_an_outdated_form_is_refused()
+    {
+        var form = Form("12");
+        form.Add(new StringContent("11"), "OriginalQuantityInStock"); // it is 10 by now
+
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await Send(HttpMethod.Put, "/api/products/1", "Admin", form)).StatusCode);
+    }
+
+    [Fact]
     public async Task Creating_a_product_requires_a_picture()
     {
         Assert.Equal(HttpStatusCode.BadRequest,

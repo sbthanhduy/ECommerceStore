@@ -31,6 +31,11 @@
                             {{getButtonText()}}
                         </button>
 
+                        <button mat-icon-button (click)="wishlistService.toggle(product)"
+                            [attr.aria-label]="wishlistService.has(product) ? 'Remove from wishlist' : 'Add to wishlist'">
+                            <mat-icon class="text-red-500">{{wishlistService.has(product) ? 'favorite' : 'favorite_border'}}</mat-icon>
+                        </button>
+
                         <mat-form-field appearance="outline" class="flex">
                             <mat-label>Quantity</mat-label>
                             <input matInput min="0" [max]="product.quantityInStock" [(ngModel)]="quantity" type="number">
@@ -45,6 +50,8 @@
                 </div>
 
             </div>
+
+            <app-product-reviews class="block mt-12" [productId]="product.id"></app-product-reviews>
         </div>
     </section>
 }

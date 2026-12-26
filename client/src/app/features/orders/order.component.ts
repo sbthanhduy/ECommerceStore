@@ -3,6 +3,7 @@ import { OrderService } from '../../core/services/order.service';
 import { Order } from '../../shared/models/order';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { OrderStatusPipe } from '../../shared/pipes/order-status.pipe';
 
 @Component({
   selector: 'app-order',
@@ -10,7 +11,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
   imports: [
     RouterLink,
     DatePipe,
-    CurrencyPipe
+    CurrencyPipe,
+    OrderStatusPipe
   ],
   templateUrl: './order.component.html',
   styleUrl: './order.component.scss'

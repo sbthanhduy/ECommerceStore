@@ -11,6 +11,11 @@ export interface Order {
     discount?: number
     status: string
     total: number
+    refundedAmount: number
+    carrier?: string
+    trackingNumber?: string
+    shippedAt?: string
+    deliveredAt?: string
     paymentIntentId: string
   }
   

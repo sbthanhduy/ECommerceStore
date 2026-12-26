@@ -10,6 +10,7 @@ using Core.Entities;
 using Core.Entities.OrderAggregate;
 using Core.Interfaces;
 using Infrastructure.Data;
+using Infrastructure.Helpers;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Stripe;
 using Product = Core.Entities.Product;
@@ -69,6 +71,18 @@ public sealed class StoreFixture : IDisposable
         Id = CartId, Items = [.. items], DeliveryMethodId = 1
     });
 
+    public static StoreEmails Emails { get; } =
+        new(Options.Create(new EmailSettings { ClientUrl = "https://shop.test/" }));
+
+    public OrderFulfilmentService Fulfilment(StoreContext db) => new(new UnitOfWork(db), Payments(db), Emails,
+        Substitute.For<IResponseCacheService>(), NullLogger<OrderFulfilmentService>.Instance);
+
+    public async Task<List<OutboxEmail>> Outbox()
+    {
+        await using var db = Db();
+        return await db.OutboxEmails.OrderBy(x => x.Id).ToListAsync();
+    }
+
     private PaymentService Payments(StoreContext db)
     {
         var client = new StripeClient("sk_test_x", httpClient: Stripe);
@@ -84,7 +98,7 @@ public sealed class StoreFixture : IDisposable
     public async Task<ActionResult<OrderDto>> PlaceOrder(string email = Email)
     {
         await using var db = Db();
-        var controller = new OrdersController(Carts, Payments(db), new UnitOfWork(db))
+        var controller = new OrdersController(Carts, Payments(db), Fulfilment(db), new UnitOfWork(db))
         {
             ControllerContext = new ControllerContext
             {
@@ -129,7 +143,7 @@ public sealed class StoreFixture : IDisposable
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection([new("StripeSettings:WhSecret", WebhookSecret)]).Build();
 
-        return await new PaymentsController(Payments(db), Carts, new UnitOfWork(db),
+        return await new PaymentsController(Payments(db), Carts, new UnitOfWork(db), Emails,
             Substitute.For<IResponseCacheService>(), NullLogger<PaymentsController>.Instance, config,
             Substitute.For<IHubContext<NotificationHub>>())
         {
@@ -176,6 +190,10 @@ public class FakeStripe : IHttpClient
     public long Amount { get; private set; }
     public string Status { get; set; } = "requires_payment_method";
     public object? Coupon { get; set; }
+    public bool RefundsFail { get; set; }
+
+    /// <summary>Like Stripe, a repeated idempotency key is the same refund.</summary>
+    public Dictionary<string, string?> Refunds { get; } = [];
 
     public object Intent(string? status = null) => new
     {
@@ -193,6 +211,20 @@ public class FakeStripe : IHttpClient
                 ? []
                 : [new { id = "promo_1", @object = "promotion_code", code = "SAVE", active = true, coupon = Coupon }];
             body = new { @object = "list", data = codes };
+        }
+        else if (request.Uri.AbsolutePath == "/v1/refunds")
+        {
+            var form = System.Web.HttpUtility.ParseQueryString(
+                await request.Content!.ReadAsStringAsync(cancellationToken));
+
+            if (!RefundsFail) Refunds[request.StripeHeaders["Idempotency-Key"]] = form["amount"];
+
+            body = new { id = "re_1", @object = "refund", status = RefundsFail ? "failed" : "succeeded" };
+        }
+        else if (request.Uri.AbsolutePath.EndsWith("/cancel", StringComparison.Ordinal))
+        {
+            Status = "canceled";
+            body = Intent();
         }
         else
         {

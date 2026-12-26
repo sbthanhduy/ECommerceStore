@@ -37,6 +37,10 @@ public sealed class CheckoutTests : IDisposable
 
         Assert.Equal(OrderStatus.PaymentReceived, Assert.Single(await _store.Orders()).Status);
         Assert.Equal(8, await _store.Stock(1));
+        var email = Assert.Single(await _store.Outbox());
+        Assert.Equal(StoreFixture.Email, email.To);
+        Assert.Contains("2 x Boots", email.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("$45.97", email.HtmlBody, StringComparison.Ordinal);
         Assert.Null(await _store.Carts.GetCartAsync(StoreFixture.CartId));
     }
 

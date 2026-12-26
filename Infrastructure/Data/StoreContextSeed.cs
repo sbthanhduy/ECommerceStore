@@ -55,7 +55,7 @@ public class StoreContextSeed
 
         if (user == null)
         {
-            user = new AppUser { UserName = email, Email = email };
+            user = new AppUser { UserName = email, Email = email, EmailConfirmed = true };
 
             var result = await userManager.CreateAsync(user, password);
 

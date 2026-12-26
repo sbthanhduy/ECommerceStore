@@ -12,7 +12,7 @@ namespace API.Controllers;
 
 [Authorize]
 public class OrdersController(ICartService cartService, IPaymentService paymentService,
-    IUnitOfWork unit) : BaseApiController
+    IOrderFulfilmentService fulfilment, IUnitOfWork unit) : BaseApiController
 {
     /// <summary>
     /// Saves the order before the customer is charged. The Stripe webhook marks it as paid.
@@ -39,7 +39,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         if (order != null && order.BuyerEmail != email) return BadRequest("Problem with your cart");
 
         if (order != null && order.Status is not (OrderStatus.Pending or OrderStatus.PaymentFailed))
-            return BadRequest("This cart has already been paid for");
+            return BadRequest("This order is already closed, please start a new checkout");
 
         var paymentIntentId = cart.PaymentIntentId;
 
@@ -99,6 +99,16 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         var spec = new OrderSpecification(User.GetEmail(), id);
 
         var order = await unit.Repository<Order>().GetEntityWithSpec(spec);
+
+        if (order == null) return NotFound();
+
+        return order.ToDto();
+    }
+
+    [HttpPost("{id:int}/cancel")]
+    public async Task<ActionResult<OrderDto>> CancelOrder(int id)
+    {
+        var order = await fulfilment.CancelAsync(id, User.GetEmail());
 
         if (order == null) return NotFound();
 

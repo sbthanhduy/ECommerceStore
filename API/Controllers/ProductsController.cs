@@ -66,6 +66,12 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
         var product = await unit.Repository<Product>().GetByIdAsync(id);
         if (product == null) return NotFound();
         
+        if (productDto.OriginalQuantityInStock is { } original && original != product.QuantityInStock &&
+            productDto.QuantityInStock != product.QuantityInStock)
+        {
+            return Conflict($"The stock has changed to {product.QuantityInStock} in the meantime, please reopen the product");
+        }
+
         product.MapFromDto(productDto);
 
         string? replacedPictureId = null;

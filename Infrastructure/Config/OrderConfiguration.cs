@@ -18,12 +18,13 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             o => o.ToString(),
             o => (OrderStatus)Enum.Parse(typeof(OrderStatus), o)
         );
+        // Cancelling and shipping (or two refunds) at the same moment must not both succeed
+        builder.Property(x => x.Status).IsConcurrencyToken();
+        builder.Property(x => x.RefundedAmount).HasColumnType("decimal(18,2)").IsConcurrencyToken();
+        builder.Property(x => x.Carrier).HasMaxLength(50);
+        builder.Property(x => x.TrackingNumber).HasMaxLength(100);
         builder.Property(x => x.Subtotal).HasColumnType("decimal(18,2)");
         builder.Property(x => x.Discount).HasColumnType("decimal(18,2)");
         builder.HasMany(x => x.OrderItems).WithOne().OnDelete(DeleteBehavior.Cascade);
-        builder.Property(x => x.OrderDate).HasConversion(
-            d => d.ToUniversalTime(),
-            d => DateTime.SpecifyKind(d, DateTimeKind.Utc)
-        );
     }
 }

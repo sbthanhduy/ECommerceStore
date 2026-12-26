@@ -35,17 +35,47 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
         return new PricedCart(cart, totals);
     }
 
-    public async Task<string> RefundPayment(string paymentIntentId)
+    public async Task RefundPayment(string paymentIntentId, long? amountInCents, string idempotencyKey)
     {
         var refundOptions = new RefundCreateOptions
         {
-            PaymentIntent = paymentIntentId
+            PaymentIntent = paymentIntentId,
+            Amount = amountInCents
         };
 
-        var refundService = new RefundService(stripeClient);
-        var result = await refundService.CreateAsync(refundOptions);
+        try
+        {
+            var refund = await new RefundService(stripeClient)
+                .CreateAsync(refundOptions, new RequestOptions { IdempotencyKey = idempotencyKey });
 
-        return result.Status;
+            if (refund.Status is not ("succeeded" or "pending"))
+                throw new BusinessRuleException("The payment provider could not process the refund");
+        }
+        // For example already refunded in the Stripe dashboard, or not enough balance
+        catch (StripeException ex) when (ex.StripeError?.Message != null)
+        {
+            throw new BusinessRuleException(ex.StripeError.Message);
+        }
+    }
+
+    public async Task<bool> CancelPayment(string paymentIntentId)
+    {
+        var service = new PaymentIntentService(stripeClient);
+        var intent = await service.GetAsync(paymentIntentId);
+
+        if (intent.Status == "canceled") return true;
+        if (intent.Status is "succeeded" or "processing") return false;
+
+        try
+        {
+            await service.CancelAsync(paymentIntentId);
+            return true;
+        }
+        // The payment went through in between
+        catch (StripeException ex) when (ex.StripeError?.Code == "payment_intent_unexpected_state")
+        {
+            return false;
+        }
     }
 
     private async Task CreateOrUpdateIntentAsync(ShoppingCart cart, long total)

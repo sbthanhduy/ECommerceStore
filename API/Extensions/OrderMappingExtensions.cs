@@ -21,6 +21,11 @@ public static class OrderMappingExtensions
             Discount = order.Discount,
             Total = order.GetTotal(),  
             Status = order.Status.ToString(),
+            RefundedAmount = order.RefundedAmount,
+            Carrier = order.Carrier,
+            TrackingNumber = order.TrackingNumber,
+            ShippedAt = order.ShippedAt,
+            DeliveredAt = order.DeliveredAt,
             PaymentIntentId = order.PaymentIntentId
         };
     }

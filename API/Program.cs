@@ -7,6 +7,8 @@ using Infrastructure;
 using Infrastructure.Data;
 using Infrastructure.Helpers;
 using Infrastructure.Services;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -83,6 +85,22 @@ builder.Services.AddIdentityApiEndpoints<AppUser>()
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<StoreContext>();
 
+// These keys protect login cookies and email links. Kept in the database, so a new deployment
+// doesn't log everyone out and several servers can work side by side.
+builder.Services.AddDataProtection().SetApplicationName("skinet").PersistKeysToDbContext<StoreContext>();
+
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+builder.Services.AddSingleton<StoreEmails>();
+builder.Services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
+builder.Services.AddScoped<EmailOutboxProcessor>();
+builder.Services.AddHostedService<EmailOutboxService>();
+builder.Services.AddScoped<IEmailSender<AppUser>, IdentityEmailSender>();
+builder.Services.AddScoped<IOrderFulfilmentService, OrderFulfilmentService>();
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<StoreContext>()
+    .AddCheck<RedisHealthCheck>("redis");
+
 var stripeKey = builder.Configuration["StripeSettings:SecretKey"];
 builder.Services.AddSingleton<IStripeClient>(
     new StripeClient(string.IsNullOrWhiteSpace(stripeKey) ? null : stripeKey));
@@ -114,6 +132,9 @@ app.MapControllers();
 app.MapGroup("api").MapIdentityApi<AppUser>() // api/login
     .RequireRateLimiting(RateLimitPolicies.Sensitive);
 app.MapHub<NotificationHub>("/hub/notifications");
+// live: the process runs. ready: it can also reach the database and Redis.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready");
 app.MapFallbackToController("Index", "Fallback");
 
 try
