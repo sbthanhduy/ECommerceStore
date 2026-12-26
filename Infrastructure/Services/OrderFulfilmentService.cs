@@ -154,7 +154,7 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
         {
             var product = await unit.Repository<Product>().GetByIdAsync(item.ItemOrdered.ProductId);
 
-            if (product != null) product.QuantityInStock += direction * item.Quantity;
+            product?.ChangeStock(item.ItemOrdered.VariantId, direction * item.Quantity);
         }
     }
 

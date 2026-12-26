@@ -19,6 +19,10 @@ public static class OrderMappingExtensions
             OrderItems = order.OrderItems.Select(x => x.ToDto()).ToList(),
             Subtotal = order.Subtotal,
             Discount = order.Discount,
+            TaxName = order.TaxName,
+            TaxPercent = order.TaxPercent,
+            TaxAmount = order.TaxAmount,
+            TaxIncluded = order.TaxIncluded,
             Total = order.GetTotal(),  
             Status = order.Status.ToString(),
             RefundedAmount = order.RefundedAmount,
@@ -35,6 +39,8 @@ public static class OrderMappingExtensions
         return new OrderItemDto
         {
             ProductId = orderItem.ItemOrdered.ProductId,
+            VariantId = orderItem.ItemOrdered.VariantId,
+            VariantName = orderItem.ItemOrdered.VariantName,
             ProductName = orderItem.ItemOrdered.ProductName,
             PictureUrl = orderItem.ItemOrdered.PictureUrl,
             Price = orderItem.Price,

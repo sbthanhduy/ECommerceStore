@@ -19,4 +19,4 @@ public interface IPaymentService
     Task<bool> CancelPayment(string paymentIntentId);
 }
 
-public record PricedCart(ShoppingCart Cart, CartTotals Totals);
+public record PricedCart(ShoppingCart Cart, CartTotals Totals, CountryTax Tax);

@@ -101,6 +101,45 @@ public sealed class ProductAdminTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Variants_can_be_added_changed_and_removed()
+    {
+        async Task<HttpStatusCode> Save(params (string Name, string Value)[] variants)
+        {
+            var form = Form("99");
+            foreach (var (name, value) in variants) form.Add(new StringContent(value), $"variants{name}");
+            return (await Send(HttpMethod.Put, "/api/products/1", "Admin", form)).StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, await Save(
+            ("[0].size", "M"), ("[0].price", "20"), ("[0].quantityInStock", "4"),
+            ("[1].size", "L"), ("[1].price", "25.50"), ("[1].quantityInStock", "6")));
+
+        int large;
+        await using (var db = _store.Db())
+        {
+            var product = await db.Products.SingleAsync(x => x.Id == 1);
+            Assert.Equal((20m, 10), (product.Price, product.QuantityInStock));
+            large = product.Variants.Single(x => x.Size == "L").Id;
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, await Save(("[0].id", $"{large}"), ("[0].size", "L"),
+            ("[0].price", "30"), ("[0].quantityInStock", "9"), ("[0].originalQuantityInStock", "7")));
+        Assert.Equal(HttpStatusCode.BadRequest, await Save(("[0].price", "30"), ("[0].quantityInStock", "9")));
+        Assert.Equal(HttpStatusCode.NoContent, await Save(("[0].id", $"{large}"), ("[0].size", "L"),
+            ("[0].colour", "Red"), ("[0].price", "30"), ("[0].quantityInStock", "9")));
+
+        await using (var db = _store.Db())
+        {
+            var product = await db.Products.SingleAsync(x => x.Id == 1);
+            var variant = Assert.Single(product.Variants);
+            Assert.Equal((large, "L / Red", 30m), (variant.Id, variant.Name, product.Price));
+            Assert.Equal(1, await db.Set<Core.Entities.ProductVariant>().CountAsync());
+        }
+
+        Assert.Contains("L / Red", await _client.GetStringAsync("/api/products/1"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Creating_a_product_requires_a_picture()
     {
         Assert.Equal(HttpStatusCode.BadRequest,

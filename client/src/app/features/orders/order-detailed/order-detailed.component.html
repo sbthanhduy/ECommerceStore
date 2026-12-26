@@ -50,13 +50,13 @@
                 <div class="border-y border-gray-200">
                     <table class="w-full text-center">
                         <tbody class="divide-y divide-gray-200">
-                            @for (item of order.orderItems; track item.productId) {
+                            @for (item of order.orderItems; track $index) {
                                 <tr>
                                     <td class="py-4">
                                         <div class="flex items-center gap-4">
                                             <img src="{{item.pictureUrl}}" alt="product image" 
                                                 class="w-10 h-10">
-                                            <span>{{item.productName}}</span>
+                                            <span>{{item.productName}} {{item.variantName ? '(' + item.variantName + ')' : ''}}</span>
                                         </div>
                                     </td>
                                     <td class="p-4">x{{item.quantity}}</td>
@@ -90,6 +90,14 @@
                                 {{order.shippingPrice| currency}}
                             </dd>
                         </dl>
+                        @if (order.taxAmount > 0) {
+                            <dl class="flex items-center justify-between gap-4">
+                                <dt class="font-medium text-gray-500">
+                                    {{order.taxName}} {{order.taxPercent}}% {{order.taxIncluded ? '(included)' : ''}}
+                                </dt>
+                                <dd class="font-medium text-gray-900">{{order.taxAmount | currency}}</dd>
+                            </dl>
+                        }
                     </div>
         
                     <dl class="flex items-center justify-between gap-4 border-t border-gray-200 pt-2">

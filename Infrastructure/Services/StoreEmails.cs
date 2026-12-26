@@ -32,14 +32,20 @@ public class StoreEmails(IOptions<EmailSettings> options)
 
         foreach (var item in order.OrderItems)
         {
-            body.Append(Row($"{item.Quantity} x {item.ItemOrdered.ProductName}", item.Price * item.Quantity));
+            body.Append(Row($"{item.Quantity} x {ItemName(item.ItemOrdered)}", item.Price * item.Quantity));
         }
 
         if (order.Discount > 0) body.Append(Row("Discount", -order.Discount));
 
-        body.Append(Row("Delivery", order.DeliveryMethod.Price))
-            .Append(Row("Total", order.GetTotal()))
-            .Append("</table>");
+        body.Append(Row("Delivery", order.DeliveryMethod.Price));
+
+        var tax = $"{order.TaxName} {order.TaxPercent:0.##}%";
+        if (!order.TaxIncluded && order.TaxAmount > 0) body.Append(Row(tax, order.TaxAmount));
+
+        body.Append(Row("Total", order.GetTotal()));
+        if (order.TaxIncluded && order.TaxAmount > 0) body.Append(Row($"Includes {tax}", order.TaxAmount));
+
+        body.Append("</table>");
 
         return ForOrder(order, $"Order #{order.Id} confirmed", body.ToString());
     }
@@ -75,6 +81,9 @@ public class StoreEmails(IOptions<EmailSettings> options)
                 """
         };
     }
+
+    private static string ItemName(ProductItemOrdered item) =>
+        item.VariantName == null ? item.ProductName : $"{item.ProductName} ({item.VariantName})";
 
     private static string Row(string label, decimal amount) =>
         $"<tr><td>{Encode(label)}</td><td align=\"right\">{Money(amount)}</td></tr>";

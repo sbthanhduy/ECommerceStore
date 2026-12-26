@@ -21,6 +21,14 @@
                         {{cartService.totals()?.shipping | currency}}
                     </dd>
                 </dl>
+                @if (cartService.totals()?.countryTax; as tax) {
+                    <dl class="flex items-center justify-between gap-4">
+                        <dt class="font-medium text-gray-500">
+                            {{tax.name}} {{tax.ratePercent}}% {{tax.pricesIncludeTax ? '(included)' : ''}}
+                        </dt>
+                        <dd class="font-medium text-gray-900">{{cartService.totals()?.tax | currency}}</dd>
+                    </dl>
+                }
             </div>
 
             <dl class="flex items-center justify-between gap-4 border-t border-gray-200 pt-2">

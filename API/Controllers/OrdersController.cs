@@ -44,6 +44,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         var paymentIntentId = cart.PaymentIntentId;
 
         cart.DeliveryMethodId = deliveryMethod.Id;
+        cart.Country = orderDto.ShippingAddress.Country;
         await cartService.SetCartAsync(cart);
 
         var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cart.Id);
@@ -72,6 +73,10 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         order.PaymentSummary = orderDto.PaymentSummary;
         order.Subtotal = CartTotals.FromCents(pricedCart.Totals.Subtotal);
         order.Discount = CartTotals.FromCents(pricedCart.Totals.Discount);
+        order.TaxName = pricedCart.Tax.Name;
+        order.TaxPercent = pricedCart.Tax.RatePercent;
+        order.TaxAmount = CartTotals.FromCents(pricedCart.Totals.Tax);
+        order.TaxIncluded = pricedCart.Totals.TaxIncluded;
 
         if (await unit.Complete())
         {
@@ -122,6 +127,8 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
             ItemOrdered = new ProductItemOrdered
             {
                 ProductId = item.ProductId,
+                VariantId = item.VariantId,
+                VariantName = item.VariantName,
                 ProductName = item.ProductName,
                 PictureUrl = item.PictureUrl
             },

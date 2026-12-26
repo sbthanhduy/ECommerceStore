@@ -123,12 +123,11 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
 
             if (product == null) continue;
 
-            product.QuantityInStock -= item.Quantity;
+            product.ChangeStock(item.ItemOrdered.VariantId, -item.Quantity);
 
-            if (product.QuantityInStock < 0)
+            if (product.QuantityInStock < 0 || product.Variants.Exists(x => x.QuantityInStock < 0))
             {
-                logger.LogWarning("Product {ProductId} is oversold by {Count} after order {OrderId}",
-                    product.Id, -product.QuantityInStock, order.Id);
+                logger.LogWarning("Product {ProductId} is oversold after order {OrderId}", product.Id, order.Id);
             }
         }
     }

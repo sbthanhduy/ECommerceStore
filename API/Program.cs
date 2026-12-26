@@ -97,6 +97,12 @@ builder.Services.AddHostedService<EmailOutboxService>();
 builder.Services.AddScoped<IEmailSender<AppUser>, IdentityEmailSender>();
 builder.Services.AddScoped<IOrderFulfilmentService, OrderFulfilmentService>();
 
+builder.Services.AddOptions<TaxSettings>().Bind(builder.Configuration.GetSection("Tax"))
+    .Validate(x => x.IsValid(), "The Tax settings need a default country, and rates and a time zone for every country")
+    .ValidateOnStart();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ITaxService, TaxService>();
+
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<StoreContext>()
     .AddCheck<RedisHealthCheck>("redis");

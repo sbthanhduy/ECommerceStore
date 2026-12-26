@@ -12,6 +12,12 @@ public class Order : BaseEntity, IDtoConvertible
     public List<OrderItem> OrderItems { get; set; } = [];
     public decimal Subtotal { get; set; }
     public decimal Discount { get; set; }
+    public string? TaxName { get; set; }
+    public decimal TaxPercent { get; set; }
+    public decimal TaxAmount { get; set; }
+
+    /// <summary>True: the tax is part of the prices. False: it was added on top.</summary>
+    public bool TaxIncluded { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public required string PaymentIntentId { get; set; }
     public decimal RefundedAmount { get; set; }
@@ -22,6 +28,6 @@ public class Order : BaseEntity, IDtoConvertible
 
     public decimal GetTotal()
     {
-        return Subtotal - Discount + DeliveryMethod.Price;
+        return Subtotal - Discount + DeliveryMethod.Price + (TaxIncluded ? 0 : TaxAmount);
     }
 }

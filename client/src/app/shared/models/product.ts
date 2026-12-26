@@ -7,4 +7,14 @@ export type Product = {
     type: string;
     brand: string;
     quantityInStock: number;
+    variants: ProductVariant[];
+}
+
+export type ProductVariant = {
+    id: number;
+    size: string;
+    colour: string;
+    price: number;
+    quantityInStock: number;
+    name: string;
 }

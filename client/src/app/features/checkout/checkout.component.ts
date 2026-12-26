@@ -104,6 +104,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   async onStepChange(event: StepperSelectionEvent) {
     if (event.selectedIndex === 1) {
+      // The delivery country decides the tax
+      const shippingAddress = await this.getAddressFromStripeAddress();
+      if (shippingAddress) await this.cartService.setCountry(shippingAddress.country);
       if (this.saveAddress) {
         const address = await this.getAddressFromStripeAddress() as Address;
         address && firstValueFrom(this.accountService.updateAddress(address));

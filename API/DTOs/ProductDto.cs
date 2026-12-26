@@ -27,4 +27,7 @@ public class ProductDto
 
     // The stock when the edit form was opened. Items sold since then would otherwise come back.
     public int? OriginalQuantityInStock { get; set; }
+
+    // With variants, the price and stock above are ignored and calculated from these
+    public List<ProductVariantDto> Variants { get; set; } = [];
 }

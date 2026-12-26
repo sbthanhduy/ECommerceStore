@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -22,6 +23,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Stripe;
+using Xunit;
 using Product = Core.Entities.Product;
 
 namespace API.Tests;
@@ -71,6 +73,35 @@ public sealed class StoreFixture : IDisposable
         Id = CartId, Items = [.. items], DeliveryMethodId = 1
     });
 
+    /// <summary>Prices include tax in VN, and tax is added on top in SG.</summary>
+    public static TaxService Taxes(TimeProvider? clock = null)
+    {
+        var settings = new TaxSettings
+        {
+            DefaultCountry = "VN",
+            Countries = new Dictionary<string, CountryTaxSettings>
+            {
+                ["VN"] = new()
+                {
+                    TimeZone = "Asia/Ho_Chi_Minh",
+                    Rates =
+                    [
+                        new TaxRateSettings { From = new DateOnly(2025, 7, 1), Percent = 8 },
+                        new TaxRateSettings { From = new DateOnly(2027, 1, 1), Percent = 10 }
+                    ]
+                },
+                ["SG"] = new()
+                {
+                    Name = "GST", PricesIncludeTax = false,
+                    Rates = [new TaxRateSettings { From = new DateOnly(2024, 1, 1), Percent = 9 }]
+                }
+            }
+        };
+        Assert.True(settings.IsValid());
+
+        return new TaxService(Options.Create(settings), clock ?? new FixedClock("2026-12-26T12:00:00Z"));
+    }
+
     public static StoreEmails Emails { get; } =
         new(Options.Create(new EmailSettings { ClientUrl = "https://shop.test/" }));
 
@@ -86,7 +117,8 @@ public sealed class StoreFixture : IDisposable
     private PaymentService Payments(StoreContext db)
     {
         var client = new StripeClient("sk_test_x", httpClient: Stripe);
-        return new PaymentService(client, Carts, new Infrastructure.Services.CouponService(client), new UnitOfWork(db));
+        return new PaymentService(client, Carts, new Infrastructure.Services.CouponService(client), Taxes(),
+            new UnitOfWork(db));
     }
 
     public async Task StartCheckout()
@@ -95,7 +127,7 @@ public sealed class StoreFixture : IDisposable
         await Payments(db).CreateOrUpdatePaymentIntent(CartId);
     }
 
-    public async Task<ActionResult<OrderDto>> PlaceOrder(string email = Email)
+    public async Task<ActionResult<OrderDto>> PlaceOrder(string email = Email, string country = "VN")
     {
         await using var db = Db();
         var controller = new OrdersController(Carts, Payments(db), Fulfilment(db), new UnitOfWork(db))
@@ -116,7 +148,7 @@ public sealed class StoreFixture : IDisposable
             PaymentSummary = new PaymentSummary { Last4 = "0042", Brand = "visa", ExpMonth = 1, ExpYear = 2030 },
             ShippingAddress = new ShippingAddress
             {
-                Name = "n", Line1 = "l", City = "c", State = "s", PostalCode = "p", Country = "US"
+                Name = "n", Line1 = "l", City = "c", State = "s", PostalCode = "p", Country = country
             }
         });
     }
@@ -164,6 +196,12 @@ public sealed class StoreFixture : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+}
+
+public sealed class FixedClock(string utcNow) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() =>
+        DateTimeOffset.Parse(utcNow, CultureInfo.InvariantCulture);
 }
 
 public class FakeCarts : ICartService

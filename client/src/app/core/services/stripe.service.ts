@@ -6,6 +6,7 @@ import { CartService } from './cart.service';
 import { Cart } from '../../shared/models/cart';
 import { firstValueFrom, map } from 'rxjs';
 import { AccountService } from './account.service';
+import { TaxService } from './tax.service';
 
 @Injectable({
   providedIn: 'root'
@@ -15,6 +16,7 @@ export class StripeService {
   private cartService = inject(CartService);
   private accountService = inject(AccountService);
   private http = inject(HttpClient);
+  private taxService = inject(TaxService);
   private stripePromise: Promise<Stripe | null>;
   private elements?: StripeElements;
   private addressElement?: StripeAddressElement;
@@ -78,6 +80,7 @@ export class StripeService {
 
         const options: StripeAddressElementOptions = {
           mode: 'shipping',
+          allowedCountries: this.taxService.countries,
           defaultValues
         };
         this.addressElement = elements.create('address', options);

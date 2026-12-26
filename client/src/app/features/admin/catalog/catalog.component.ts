@@ -69,7 +69,7 @@ export class CatalogComponent implements OnInit {
   }
 
   openForm(product?: Product) {
-    this.dialog.open(ProductFormComponent, { width: '600px', data: product }).afterClosed().subscribe({
+    this.dialog.open(ProductFormComponent, { width: '700px', data: product }).afterClosed().subscribe({
       next: saved => {
         if (saved) this.onChanged('Product saved');
       }

@@ -26,6 +26,11 @@ import { WishlistService } from '../../../core/services/wishlist.service';
 })
 export class ProductItemComponent {
   @Input() product?: Product;
+
+  get hasPriceRange() {
+    return this.product?.variants.some(x => x.price !== this.product?.price);
+  }
+
   cartService = inject(CartService);
   wishlistService = inject(WishlistService);
 }

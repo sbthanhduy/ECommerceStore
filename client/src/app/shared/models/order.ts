@@ -9,6 +9,10 @@ export interface Order {
     orderItems: OrderItem[]
     subtotal: number
     discount?: number
+    taxName?: string
+    taxPercent: number
+    taxAmount: number
+    taxIncluded: boolean
     status: string
     total: number
     refundedAmount: number
@@ -38,6 +42,8 @@ export interface Order {
   
   export interface OrderItem {
     productId: number
+    variantId?: number
+    variantName?: string
     productName: string
     pictureUrl: string
     price: number

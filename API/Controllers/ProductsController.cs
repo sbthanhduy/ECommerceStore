@@ -39,6 +39,8 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
     [HttpPost]
     public async Task<ActionResult<Product>> CreateProduct([FromForm]ProductDto productDto)
     {
+        if (FindVariantProblem(productDto) is { } problem) return BadRequest(problem);
+
         if (productDto.Picture is not { Length: > 0 }) return BadRequest("A product picture is required");
 
         ImageUploadResult imageUploadResult = await photoService.AddPhotoAsync(productDto.Picture);
@@ -66,11 +68,10 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
         var product = await unit.Repository<Product>().GetByIdAsync(id);
         if (product == null) return NotFound();
         
-        if (productDto.OriginalQuantityInStock is { } original && original != product.QuantityInStock &&
-            productDto.QuantityInStock != product.QuantityInStock)
-        {
-            return Conflict($"The stock has changed to {product.QuantityInStock} in the meantime, please reopen the product");
-        }
+        if (FindVariantProblem(productDto) is { } problem) return BadRequest(problem);
+
+        if (StockHasChanged(product, productDto))
+            return Conflict("Some items were sold in the meantime, please reopen the product");
 
         product.MapFromDto(productDto);
 
@@ -144,6 +145,32 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
 
         return Ok(await unit.Repository<Product>().ListAsync(spec));
     }
+
+    private static string? FindVariantProblem(ProductDto productDto)
+    {
+        var names = productDto.Variants
+            .Select(x => $"{x.Size?.Trim()}|{x.Colour?.Trim()}".ToUpperInvariant())
+            .ToList();
+
+        if (names.Contains("|")) return "Every variant needs a size or a colour";
+
+        return names.Distinct().Count() < names.Count ? "Every combination of size and colour can only be used once" : null;
+    }
+
+    private static bool StockHasChanged(Product product, ProductDto productDto)
+    {
+        if (productDto.Variants.Count == 0)
+        {
+            return product.Variants.Count == 0 &&
+                IsOutdated(productDto.OriginalQuantityInStock, productDto.QuantityInStock, product.QuantityInStock);
+        }
+
+        return product.Variants.Exists(variant => productDto.Variants.Exists(dto => dto.Id == variant.Id &&
+            IsOutdated(dto.OriginalQuantityInStock, dto.QuantityInStock, variant.QuantityInStock)));
+    }
+
+    private static bool IsOutdated(int? original, int wanted, int current) =>
+        original != null && original != current && wanted != current;
 
     // Semantic search is an extra: an outage of the AI provider must not block catalogue changes
     private async Task UpdateSearchIndex(Func<Task> update, int productId)

@@ -7,7 +7,7 @@ using Stripe;
 namespace Infrastructure.Services;
 
 public class PaymentService(IStripeClient stripeClient, ICartService cartService,
-    ICouponService couponService, IUnitOfWork unit) : IPaymentService
+    ICouponService couponService, ITaxService taxService, IUnitOfWork unit) : IPaymentService
 {
     public const string CartIdMetadataKey = "cart_id";
 
@@ -23,7 +23,10 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
         await ValidateItemsAsync(cart);
         await RefreshCouponAsync(cart);
 
-        var totals = CartTotals.Calculate(cart.Items, cart.Coupon, await GetShippingPriceAsync(cart));
+        var tax = taxService.GetTax(cart.Country)
+            ?? throw new BusinessRuleException("Sorry, we don't deliver to this country yet");
+
+        var totals = CartTotals.Calculate(cart.Items, cart.Coupon, await GetShippingPriceAsync(cart), tax);
 
         if (totals.Total < MinimumChargeInCents)
             throw new BusinessRuleException("The order total must be at least $0.50");
@@ -32,7 +35,7 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
 
         await cartService.SetCartAsync(cart);
 
-        return new PricedCart(cart, totals);
+        return new PricedCart(cart, totals, tax);
     }
 
     public async Task RefundPayment(string paymentIntentId, long? amountInCents, string idempotencyKey)
@@ -121,26 +124,39 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
         if (cart.Items.Exists(x => x.Quantity < 1))
             throw new BusinessRuleException("Item quantities must be at least 1");
 
-        foreach (var group in cart.Items.GroupBy(x => x.ProductId))
+        foreach (var group in cart.Items.GroupBy(x => (x.ProductId, x.VariantId)))
         {
-            var product = await unit.Repository<Core.Entities.Product>().GetByIdAsync(group.Key)
+            var product = await unit.Repository<Core.Entities.Product>().GetByIdAsync(group.Key.ProductId)
                 ?? throw new BusinessRuleException(
                     $"{group.First().ProductName} is no longer available, please remove it from your cart");
 
-            if (group.Sum(x => (long)x.Quantity) > product.QuantityInStock)
+            var variant = FindVariant(product, group.Key.VariantId);
+            var name = variant == null ? product.Name : $"{product.Name} ({variant.Name})";
+            var stock = variant?.QuantityInStock ?? product.QuantityInStock;
+
+            if (group.Sum(x => (long)x.Quantity) > stock)
             {
-                throw new BusinessRuleException(product.QuantityInStock > 0
-                    ? $"Only {product.QuantityInStock} of {product.Name} left in stock"
-                    : $"{product.Name} is out of stock");
+                throw new BusinessRuleException(stock > 0
+                    ? $"Only {stock} of {name} left in stock"
+                    : $"{name} is out of stock");
             }
 
             foreach (var item in group)
             {
-                item.Price = product.Price;
+                item.Price = variant?.Price ?? product.Price;
+                item.VariantName = variant?.Name;
                 item.ProductName = product.Name;
                 item.PictureUrl = product.PictureUrl;
             }
         }
+    }
+
+    private static ProductVariant? FindVariant(Core.Entities.Product product, int? variantId)
+    {
+        if (product.Variants.Count == 0 && variantId == null) return null;
+
+        return product.Variants.Find(x => x.Id == variantId) ?? throw new BusinessRuleException(
+            $"Please remove {product.Name} from your cart and choose an available size or colour");
     }
 
     private async Task RefreshCouponAsync(ShoppingCart cart)

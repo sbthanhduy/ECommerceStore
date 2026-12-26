@@ -27,6 +27,33 @@
                 <input matInput type="number" min="0" step="1" formControlName="quantityInStock">
             </mat-form-field>
         </div>
+        <div class="mb-4">
+            <p class="font-medium mb-2">Sizes and colours (optional)</p>
+            @for (variant of variants.controls; track variant; let i = $index) {
+                <div [formGroup]="variant" class="flex gap-2 items-baseline">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Size</mat-label>
+                        <input matInput maxlength="50" formControlName="size">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                        <mat-label>Colour</mat-label>
+                        <input matInput maxlength="50" formControlName="colour">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                        <mat-label>Price</mat-label>
+                        <input matInput type="number" min="0.01" step="0.01" formControlName="price">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                        <mat-label>Stock</mat-label>
+                        <input matInput type="number" min="0" step="1" formControlName="quantityInStock">
+                    </mat-form-field>
+                    <button mat-icon-button type="button" aria-label="Remove variant" (click)="removeVariant(i)">
+                        <mat-icon color="warn">delete</mat-icon>
+                    </button>
+                </div>
+            }
+            <button mat-stroked-button type="button" (click)="addVariant()">Add size or colour</button>
+        </div>
         <label class="block">
             <span class="block mb-1">{{product ? 'Replace picture (optional)' : 'Picture'}}</span>
             <input type="file" accept="image/*" (change)="onPictureSelected($event)">
@@ -41,6 +68,6 @@
     </mat-dialog-content>
     <mat-dialog-actions align="end">
         <button mat-button type="button" mat-dialog-close>Cancel</button>
-        <button mat-flat-button type="submit" [disabled]="form.invalid || saving || (!product && !picture)">Save</button>
+        <button mat-flat-button type="submit" [disabled]="form.invalid || variants.invalid || saving || (!product && !picture)">Save</button>
     </mat-dialog-actions>
 </form>

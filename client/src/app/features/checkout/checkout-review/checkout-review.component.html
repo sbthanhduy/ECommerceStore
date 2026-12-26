@@ -12,13 +12,13 @@
     <div class="border-b border-gray-200">
         <table class="w-full text-center">
             <tbody class="divide-y divide-gray-200">
-                @for (item of cartService.cart()?.items; track item.productId) {
+                @for (item of cartService.cart()?.items; track $index) {
                     <tr>
                         <td class="py-4">
                             <div class="flex items-center gap-4">
                                 <img src="{{item.pictureUrl}}" alt="product image" 
                                     class="w-10 h-10">
-                                <span>{{item.productName}}</span>
+                                <span>{{item.productName}} {{item.variantName ? '(' + item.variantName + ')' : ''}}</span>
                             </div>
                         </td>
                         <td class="p-4">x{{item.quantity}}</td>

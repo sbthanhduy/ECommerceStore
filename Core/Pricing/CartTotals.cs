@@ -6,15 +6,21 @@ namespace Core.Pricing;
 /// Cart totals in cents. The Stripe charge and the saved order are both built from this,
 /// so they can't disagree about rounding.
 /// </summary>
-public record CartTotals(long Subtotal, long Discount, long Shipping)
+public record CartTotals(long Subtotal, long Discount, long Shipping, long Tax, bool TaxIncluded)
 {
-    public long Total => Subtotal - Discount + Shipping;
+    public long Total => Subtotal - Discount + Shipping + (TaxIncluded ? 0 : Tax);
 
-    public static CartTotals Calculate(IEnumerable<CartItem> items, AppCoupon? coupon, decimal shippingPrice)
+    public static CartTotals Calculate(IEnumerable<CartItem> items, AppCoupon? coupon, decimal shippingPrice,
+        CountryTax countryTax)
     {
         var subtotal = items.Sum(x => ToCents(x.Price) * x.Quantity);
+        var discount = CalculateDiscount(subtotal, coupon);
+        var shipping = ToCents(shippingPrice);
 
-        return new CartTotals(subtotal, CalculateDiscount(subtotal, coupon), ToCents(shippingPrice));
+        // Delivery is part of the sale, so it is taxed too
+        var tax = countryTax.CalculateFor(subtotal - discount + shipping);
+
+        return new CartTotals(subtotal, discount, shipping, tax, countryTax.PricesIncludeTax);
     }
 
     public static long ToCents(decimal amount) =>

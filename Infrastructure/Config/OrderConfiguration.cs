@@ -25,6 +25,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.TrackingNumber).HasMaxLength(100);
         builder.Property(x => x.Subtotal).HasColumnType("decimal(18,2)");
         builder.Property(x => x.Discount).HasColumnType("decimal(18,2)");
+        builder.Property(x => x.TaxAmount).HasColumnType("decimal(18,2)");
+        builder.Property(x => x.TaxPercent).HasColumnType("decimal(5,2)");
+        builder.Property(x => x.TaxName).HasMaxLength(20);
         builder.HasMany(x => x.OrderItems).WithOne().OnDelete(DeleteBehavior.Cascade);
     }
 }

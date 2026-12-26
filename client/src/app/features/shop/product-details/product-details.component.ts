@@ -1,12 +1,13 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { ShopService } from '../../../core/services/shop.service';
 import { ActivatedRoute } from '@angular/router';
-import { Product } from '../../../shared/models/product';
+import { Product, ProductVariant } from '../../../shared/models/product';
 import { CurrencyPipe } from '@angular/common';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { MatDivider } from '@angular/material/divider';
 import { CartService } from '../../../core/services/cart.service';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +26,8 @@ import { ProductReviewsComponent } from '../product-reviews/product-reviews.comp
     MatFormField,
     MatInput,
     MatLabel,
+    MatSelect,
+    MatOption,
     MatDivider,
     FormsModule
   ],
@@ -37,6 +40,11 @@ export class ProductDetailsComponent implements OnInit {
   private cartService = inject(CartService);
   wishlistService = inject(WishlistService);
   product?: Product;
+  variant?: ProductVariant;
+  sizes: string[] = [];
+  colours: string[] = [];
+  size = '';
+  colour = '';
   quantityInCart = 0;
   quantity = 1;
 
@@ -50,10 +58,31 @@ export class ProductDetailsComponent implements OnInit {
     this.shopService.getProduct(+id).subscribe({
       next: product => {
         this.product = product;
-        this.updateQuantityInCart();
+        this.sizes = [...new Set(product.variants.map(x => x.size))].filter(x => x);
+        this.colours = [...new Set(product.variants.map(x => x.colour))].filter(x => x);
+        if (this.sizes.length === 1 && product.variants.every(x => x.size)) this.size = this.sizes[0];
+        if (this.colours.length === 1 && product.variants.every(x => x.colour)) this.colour = this.colours[0];
+        this.onOptionChange();
       },
       error: error => console.log(error)
     })
+  }
+
+  onOptionChange() {
+    this.variant = this.product?.variants.find(x => x.size === this.size && x.colour === this.colour);
+    this.updateQuantityInCart();
+  }
+
+  get stock() {
+    return this.variant?.quantityInStock ?? this.product?.quantityInStock ?? 0;
+  }
+
+  get hasUnselectedOptions() {
+    return !!this.product?.variants.length && !this.variant;
+  }
+
+  get isUnavailableCombination() {
+    return this.hasUnselectedOptions && (!this.sizes.length || !!this.size) && (!this.colours.length || !!this.colour);
   }
 
   updateCart() {
@@ -61,25 +90,25 @@ export class ProductDetailsComponent implements OnInit {
     if (this.quantity > this.quantityInCart) {
       const itemsToAdd = this.quantity - this.quantityInCart;
       this.quantityInCart += itemsToAdd;
-      this.cartService.addItemToCart(this.product, itemsToAdd);
+      this.cartService.addItemToCart(this.product, itemsToAdd, this.variant);
     } else {
       const itemsToRemove = this.quantityInCart - this.quantity;
       this.quantityInCart -= itemsToRemove;
-      this.cartService.removeItemFromCart(this.product.id, itemsToRemove);
+      this.cartService.removeItemFromCart(this.product.id, itemsToRemove, this.variant?.id);
     }
   }
 
   updateQuantityInCart() {
     this.quantityInCart = this.cartService.cart()?.items
-      .find(x => x.productId === this.product?.id)?.quantity || 0;
+      .find(x => this.cartService.isSame(x, this.product!.id, this.variant?.id))?.quantity || 0;
     this.quantity = this.quantityInCart || 1;
   }
 
   canUpdateCart() {
-    if (!this.product || !Number.isInteger(this.quantity) || this.quantity < 0) return false;
+    if (!this.product || this.hasUnselectedOptions || !Number.isInteger(this.quantity) || this.quantity < 0) return false;
     // Lowering the quantity must stay possible when the stock has dropped below it
     return this.quantity < this.quantityInCart ||
-      (this.quantity > this.quantityInCart && this.quantity <= this.product.quantityInStock);
+      (this.quantity > this.quantityInCart && this.quantity <= this.stock);
   }
 
   getButtonText() {

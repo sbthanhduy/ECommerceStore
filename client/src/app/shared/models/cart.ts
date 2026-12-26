@@ -3,6 +3,7 @@ import {nanoid} from 'nanoid';
 export type CartType = {
     id: string;
     items: CartItem[];
+    country?: string;
     deliveryMethodId?: number;
     paymentIntentId?: string;
     clientSecret?: string;
@@ -11,6 +12,8 @@ export type CartType = {
 
 export type CartItem = {
     productId: number;
+    variantId?: number;
+    variantName?: string;
     productName: string;
     price: number;
     quantity: number;
@@ -22,6 +25,7 @@ export type CartItem = {
 export class Cart implements CartType {
     id = nanoid();
     items: CartItem[] = [];
+    country?: string;
     deliveryMethodId?: number;
     paymentIntentId?: string;
     clientSecret?: string;

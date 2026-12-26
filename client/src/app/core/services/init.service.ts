@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { CartService } from './cart.service';
 import { forkJoin, of, tap } from 'rxjs';
 import { AccountService } from './account.service';
+import { TaxService } from './tax.service';
 import { SignalrService } from './signalr.service';
 
 @Injectable({
@@ -9,6 +10,7 @@ import { SignalrService } from './signalr.service';
 })
 export class InitService {
   private cartService = inject(CartService);
+  private taxService = inject(TaxService);
   private accountService = inject(AccountService);
   private signalrService = inject(SignalrService);
 
@@ -18,6 +20,7 @@ export class InitService {
 
     return forkJoin({
       cart: cart$,
+      tax: this.taxService.load(),
       user: this.accountService.getUserInfo().pipe(
         tap(user => {
           if (user) this.signalrService.createHubConnection();

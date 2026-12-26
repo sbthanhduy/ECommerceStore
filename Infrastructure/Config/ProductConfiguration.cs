@@ -12,5 +12,8 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.Name).IsRequired();
         // Two orders paid at the same moment must not overwrite each other's stock change
         builder.Property(x => x.QuantityInStock).IsConcurrencyToken();
+        builder.HasMany(x => x.Variants).WithOne().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+        // Price and stock depend on them, so a product is never loaded without its variants
+        builder.Navigation(x => x.Variants).AutoInclude();
     }
 }

@@ -3,17 +3,21 @@
       <img mat-card-image src="{{product.pictureUrl}}" alt="Product image">
       <mat-card-content class="mt-2">
         <h2 class="text-sm font-semibold uppercase">{{product.name}}</h2>
-        <p class="font-light">{{product.price | currency}}</p>
+        <p class="font-light">{{hasPriceRange ? 'From ' : ''}}{{product.price | currency}}</p>
       </mat-card-content>
       <mat-card-actions class="flex gap-1" (click)="$event.stopPropagation()">
         <button mat-icon-button (click)="wishlistService.toggle(product)"
             [attr.aria-label]="wishlistService.has(product) ? 'Remove from wishlist' : 'Add to wishlist'">
           <mat-icon class="text-red-500">{{wishlistService.has(product) ? 'favorite' : 'favorite_border'}}</mat-icon>
         </button>
+        @if (product.variants.length > 0 && product.quantityInStock > 0) {
+        <button mat-stroked-button class="flex-1" routerLink="/shop/{{product.id}}">Choose options</button>
+        } @else {
         <button mat-stroked-button class="flex-1" [disabled]="product.quantityInStock < 1" (click)="cartService.addItemToCart(product)">
           <mat-icon>add_shopping_cart</mat-icon>
           {{product.quantityInStock < 1 ? 'Out of stock' : 'Add to cart'}}
         </button>
+        }
       </mat-card-actions>
     </mat-card>
   }

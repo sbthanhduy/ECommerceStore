@@ -2,7 +2,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Cart, CartItem, Coupon } from '../../shared/models/cart';
-import { Product } from '../../shared/models/product';
+import { Product, ProductVariant } from '../../shared/models/product';
+import { TaxService } from './tax.service';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { DeliveryMethod } from '../../shared/models/deliveryMethod';
 
@@ -12,6 +13,7 @@ import { DeliveryMethod } from '../../shared/models/deliveryMethod';
 export class CartService {
   baseUrl = environment.apiUrl;
   private http = inject(HttpClient);
+  private taxService = inject(TaxService);
   cart = signal<Cart | null>(null);
   itemCount = computed(() => {
     return this.cart()?.items.reduce((sum, item) => sum + item.quantity, 0)
@@ -36,12 +38,17 @@ export class CartService {
     }
     
     const shipping = delivery ? delivery.price : 0;
+    const beforeTax = subtotal + shipping - discountValue;
+    const countryTax = this.taxService.getTax(cart.country);
+    const tax = this.taxService.calculate(beforeTax, countryTax);
 
     return {
       subtotal,
       shipping,
       discount: discountValue,
-      total: subtotal + shipping - discountValue
+      tax,
+      countryTax,
+      total: countryTax?.pricesIncludeTax === false ? beforeTax + tax : beforeTax
     }
   })
 
@@ -66,19 +73,25 @@ export class CartService {
     return this.http.get<Coupon>(this.baseUrl + 'coupons/' + code);
   }
 
-  async addItemToCart(item: CartItem | Product, quantity = 1) {
+  async addItemToCart(item: CartItem | Product, quantity = 1, variant?: ProductVariant) {
     const cart = this.cart() ?? this.createCart();
     if (this.isProduct(item)) {
-      item = this.mapProductToCartItem(item);
+      item = this.mapProductToCartItem(item, variant);
     }
     cart.items = this.addOrUpdateItem(cart.items, item, quantity);
     await firstValueFrom(this.setCart(cart));
   }
 
-async removeItemFromCart(productId: number, quantity = 1) {
+  async setCountry(country: string) {
+    const cart = this.cart();
+    if (!cart || cart.country === country) return;
+    await firstValueFrom(this.setCart({...cart, country}));
+  }
+
+  async removeItemFromCart(productId: number, quantity = 1, variantId?: number) {
     const cart = this.cart();
     if (!cart) return;
-    const index = cart.items.findIndex(x => x.productId === productId);
+    const index = cart.items.findIndex(x => this.isSame(x, productId, variantId));
     if (index !== -1) {
       if (cart.items[index].quantity > quantity) {
         cart.items[index].quantity -= quantity;
@@ -103,7 +116,7 @@ async removeItemFromCart(productId: number, quantity = 1) {
   }
 
   private addOrUpdateItem(items: CartItem[], item: CartItem, quantity: number): CartItem[] {
-    const index = items.findIndex(x => x.productId === item.productId);
+    const index = items.findIndex(x => this.isSame(x, item.productId, item.variantId));
     if (index === -1) {
       item.quantity = quantity;
       items.push(item);
@@ -113,11 +126,18 @@ async removeItemFromCart(productId: number, quantity = 1) {
     return items;
   }
 
-  private mapProductToCartItem(item: Product): CartItem {
+  // The server sends null for "no variant", new items have undefined
+  isSame(item: CartItem, productId: number, variantId?: number | null) {
+    return item.productId === productId && (item.variantId ?? null) === (variantId ?? null);
+  }
+
+  private mapProductToCartItem(item: Product, variant?: ProductVariant): CartItem {
     return {
       productId: item.id,
+      variantId: variant?.id,
+      variantName: variant?.name,
       productName: item.name,
-      price: item.price,
+      price: variant?.price ?? item.price,
       quantity: 0,
       pictureUrl: item.pictureUrl,
       brand: item.brand,
