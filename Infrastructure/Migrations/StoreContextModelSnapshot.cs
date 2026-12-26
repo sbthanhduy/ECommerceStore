@@ -240,6 +240,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("DeliveryMethodId");
 
+                    b.HasIndex("OrderDate");
+
                     b.HasIndex("PayBefore");
 
                     b.HasIndex("PaymentIntentId")
@@ -328,7 +330,8 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("Brand")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -336,7 +339,8 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("PicturePublicId")
                         .IsRequired()
@@ -367,9 +371,16 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("Type")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Brand");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("Type");
 
                     b.ToTable("Products");
                 });

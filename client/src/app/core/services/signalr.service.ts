@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
+import { HttpTransportType, HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { Order } from '../../shared/models/order';
 
 @Injectable({
@@ -16,7 +16,10 @@ export class SignalrService {
 
     this.hubConnection = new HubConnectionBuilder()
       .withUrl(this.hubUrl, {
-        withCredentials: true
+        withCredentials: true,
+        // Connects in one request. Otherwise a load balancer could send the second one to another server.
+        transport: HttpTransportType.WebSockets,
+        skipNegotiation: true
       })
       .withAutomaticReconnect()
       .build();

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using API.DTOs;
 using API.Extensions;
+using API.RequestHelpers;
 using Core.Entities;
 using Core.Entities.OrderAggregate;
 using Core.Specifications;
@@ -16,6 +17,7 @@ public class ReviewsController(StoreContext context) : BaseApiController
 {
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+    [Cache(30, AnonymousOnly = true)]
     [HttpGet]
     public async Task<ActionResult<ProductReviewsDto>> GetReviews(int productId, [FromQuery] PagingParams paging)
     {

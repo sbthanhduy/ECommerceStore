@@ -8,12 +8,21 @@ namespace API.RequestHelpers;
 [AttributeUsage(AttributeTargets.All)]
 public class CacheAttribute(int timeToLiveSeconds) : Attribute, IAsyncActionFilter
 {
+    /// <summary>For pages that also contain something about the customer: only visitors get the saved copy.</summary>
+    public bool AnonymousOnly { get; set; }
+
     // Shared by many keys, so visitors with made-up queries can't fill the memory with locks
     private static readonly SemaphoreSlim[] Locks =
         Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1)).ToArray();
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
+        if (AnonymousOnly && context.HttpContext.User.Identity?.IsAuthenticated == true)
+        {
+            await next();
+            return;
+        }
+
         var cacheService = context.HttpContext.RequestServices
             .GetRequiredService<IResponseCacheService>();
 

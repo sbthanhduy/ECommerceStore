@@ -13,14 +13,15 @@ public class SpecificationEvaluator<T> where T : BaseEntity
             query = query.Where(spec.Criteria); // x => x.Brand == brand
         }
 
+        // Then by id: with only equal prices or names, a product could appear on two pages and another on none
         if (spec.OrderBy != null)
         {
-            query = query.OrderBy(spec.OrderBy);
+            query = query.OrderBy(spec.OrderBy).ThenBy(x => x.Id);
         }
 
         if (spec.OrderByDescending != null)
         {
-            query = query.OrderByDescending(spec.OrderByDescending);
+            query = query.OrderByDescending(spec.OrderByDescending).ThenByDescending(x => x.Id);
         }
 
         if (spec.IsDistinct) 

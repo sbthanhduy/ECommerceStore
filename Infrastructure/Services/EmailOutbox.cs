@@ -16,9 +16,10 @@ public class EmailOutboxProcessor(StoreContext context, IEmailTransport transpor
     // Links in emails expire and old news is confusing, so give up after a while
     private static readonly TimeSpan MaxAge = TimeSpan.FromDays(1);
 
-    public async Task ProcessAsync(CancellationToken token = default)
+    /// <summary>Returns true when more emails may be waiting.</summary>
+    public async Task<bool> ProcessAsync(CancellationToken token = default)
     {
-        if (!transport.IsConfigured) return;
+        if (!transport.IsConfigured) return false;
 
         var now = DateTime.UtcNow;
         var oldest = now - MaxAge;
@@ -61,6 +62,8 @@ public class EmailOutboxProcessor(StoreContext context, IEmailTransport transpor
             // Not cancellable: a sent email that isn't marked as sent would go out twice
             await context.SaveChangesAsync(CancellationToken.None);
         }
+
+        return emails.Count == BatchSize;
     }
 }
 
@@ -85,8 +88,8 @@ public class EmailOutboxService(IServiceScopeFactory scopeFactory, IEmailTranspo
             {
                 try
                 {
-                    using var scope = scopeFactory.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<EmailOutboxProcessor>().ProcessAsync(stoppingToken);
+                    // Keep going while there is a queue, a sale can produce hundreds of emails a minute
+                    while (await ProcessBatchAsync(stoppingToken)) { }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -98,5 +101,11 @@ public class EmailOutboxService(IServiceScopeFactory scopeFactory, IEmailTranspo
         {
             // Shutting down
         }
+    }
+
+    private async Task<bool> ProcessBatchAsync(CancellationToken token)
+    {
+        using var scope = scopeFactory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<EmailOutboxProcessor>().ProcessAsync(token);
     }
 }

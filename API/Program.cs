@@ -1,3 +1,4 @@
+using API.Extensions;
 using API.Middleware;
 using API.RequestHelpers;
 using API.SignalR;
@@ -119,7 +120,9 @@ builder.Services.AddSingleton<IStripeClient>(
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<ICouponService, CouponService>();
 builder.Services.AddScoped<IPhotoService, PhotoService>();
-builder.Services.AddSignalR();
+builder.Services.AddStoreNotifications(builder.Configuration.GetConnectionString("Redis")
+    ?? throw new InvalidOperationException("Cannot get redis connection string"));
+builder.Services.AddClientFileCompression();
 builder.Services.AddStoreRateLimits();
 
 var app = builder.Build();
@@ -137,8 +140,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseClientFiles();
 
 app.MapControllers();
 app.MapGroup("api").MapIdentityApi<AppUser>() // api/login
@@ -149,7 +151,25 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => fa
 app.MapHealthChecks("/health/ready");
 app.MapFallbackToController("Index", "Fallback");
 
+// Several servers must not update the database at the same time. There, one "dotnet API.dll --migrate" runs before
+// the servers start, and they have Database:MigrateOnStart switched off.
+var migrateOnly = args.Contains("--migrate");
+
 try
+{
+    if (migrateOnly || app.Configuration.GetValue("Database:MigrateOnStart", true)) await MigrateAsync();
+}
+catch (Exception ex)
+{
+    app.Logger.LogCritical(ex, "Database migration or seeding failed");
+    throw;
+}
+
+if (migrateOnly) return;
+
+app.Run();
+
+async Task MigrateAsync()
 {
     using var scope = app.Services.CreateScope();
     var services = scope.ServiceProvider;
@@ -158,10 +178,3 @@ try
     await context.Database.MigrateAsync();
     await StoreContextSeed.SeedAsync(context, userManager, app.Configuration);
 }
-catch (Exception ex)
-{
-    app.Logger.LogCritical(ex, "Database migration or seeding failed");
-    throw;
-}
-
-app.Run();

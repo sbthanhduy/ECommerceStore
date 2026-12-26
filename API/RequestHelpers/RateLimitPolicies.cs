@@ -18,13 +18,16 @@ public static class RateLimitPolicies
             // The app renews logins by itself. That can't be guessed, and many phones share one address.
             options.AddPolicy(Sensitive, context => context.Request.Path.StartsWithSegments("/api/refresh")
                 ? RateLimitPartition.GetNoLimiter("refresh")
-                : PerMinute(context, 20));
-            options.AddPolicy(Ai, context => PerMinute(context, 15));
+                : PerMinute(context, "RateLimits:SensitivePerMinute", 20));
+            options.AddPolicy(Ai, context => PerMinute(context, "RateLimits:AiPerMinute", 15));
         });
     }
 
-    private static RateLimitPartition<string> PerMinute(HttpContext context, int limit)
+    private static RateLimitPartition<string> PerMinute(HttpContext context, string setting, int defaultLimit)
     {
+        // Counted per visitor address, and by every server on its own
+        var limit = context.RequestServices.GetRequiredService<IConfiguration>().GetValue(setting, defaultLimit);
+
         return RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1) });

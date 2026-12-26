@@ -25,6 +25,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.PaymentIntentId).HasMaxLength(255);
         builder.HasIndex(x => x.BuyerEmail);
         builder.HasIndex(x => x.PayBefore);
+        builder.HasIndex(x => x.OrderDate);
         // A double click must not create two orders for one payment
         builder.HasIndex(x => x.PaymentIntentId).IsUnique().HasFilter("[PayBefore] IS NOT NULL");
         builder.Property(x => x.Carrier).HasMaxLength(50);

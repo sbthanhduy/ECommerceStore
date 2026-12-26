@@ -4,7 +4,7 @@ namespace API.DTOs;
 
 public class ProductDto
 {
-    [Required]
+    [Required, MaxLength(200)]
     public string Name { get; set; } = string.Empty;
 
     [Required]
@@ -16,10 +16,10 @@ public class ProductDto
     // Required when creating a product, optional when updating one
     public IFormFile? Picture { get; set; }
 
-    [Required]
+    [Required, MaxLength(100)]
     public string Type { get; set; } = string.Empty;
 
-    [Required]
+    [Required, MaxLength(100)]
     public string Brand { get; set; } = string.Empty;
 
     [Range(0, int.MaxValue, ErrorMessage = "Quantity in stock cannot be negative")]
