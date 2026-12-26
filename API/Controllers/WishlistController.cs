@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using API.DTOs;
+using API.Extensions;
 using Core.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -13,15 +15,18 @@ public class WishlistController(StoreContext context) : BaseApiController
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<Product>>> GetWishlist()
+    public async Task<ActionResult<IReadOnlyList<ProductViewDto>>> GetWishlist()
     {
         var userId = UserId;
 
-        return await context.WishlistItems
+        var products = await context.WishlistItems
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.AddedAt)
             .Select(x => x.Product)
             .ToListAsync();
+        var now = DateTime.UtcNow;
+
+        return products.Select(x => x.ToViewDto(now)).ToList();
     }
 
     [HttpPut("{productId:int}")]

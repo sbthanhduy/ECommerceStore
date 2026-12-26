@@ -4,14 +4,35 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers;
 
-public class CartController(ICartService cartService) : BaseApiController
+public class CartController(ICartService cartService, IUnitOfWork unit) : BaseApiController
 {
     [HttpGet]
     public async Task<ActionResult<ShoppingCart>> GetCartById(string id)
     {
         var cart = await cartService.GetCartAsync(id);
 
-        return Ok(cart ?? new ShoppingCart{Id = id});
+        if (cart == null) return Ok(new ShoppingCart{Id = id});
+
+        await RefreshPrices(cart);
+
+        return Ok(cart);
+    }
+
+    // A sale may have started or ended since the items were added. Checkout calculates the prices again.
+    private async Task RefreshPrices(ShoppingCart cart)
+    {
+        var products = await unit.Repository<Product>()
+            .GetOfIdsAsync(cart.Items.Select(x => x.ProductId).Distinct().ToList());
+        var now = DateTime.UtcNow;
+
+        foreach (var item in cart.Items)
+        {
+            var product = products.FirstOrDefault(x => x.Id == item.ProductId);
+            var variant = product?.Variants.Find(x => x.Id == item.VariantId);
+
+            if (product != null && (variant != null || product.Variants.Count == 0))
+                item.Price = product.PriceAt(now, variant);
+        }
     }
 
     [HttpPost]

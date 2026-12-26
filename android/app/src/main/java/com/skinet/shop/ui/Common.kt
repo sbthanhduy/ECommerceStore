@@ -192,10 +192,15 @@ fun OrderSummary(totals: CartTotals) {
 }
 
 private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+private val dateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
 /** The server sends UTC, sometimes without saying so. */
-fun formatDate(date: String): String = try {
-    parseUtc(date).atZone(ZoneId.systemDefault()).format(dateFormat)
+fun formatDate(date: String) = format(date, dateFormat)
+
+fun formatDateTime(date: String) = format(date, dateTimeFormat)
+
+private fun format(date: String, format: DateTimeFormatter): String = try {
+    parseUtc(date).atZone(ZoneId.systemDefault()).format(format)
 } catch (_: DateTimeParseException) {
     date
 }

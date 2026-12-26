@@ -68,7 +68,7 @@ public sealed class StoreFixture : IDisposable
         ProductName = "forged name", PictureUrl = "forged", Brand = "b", Type = "t"
     };
 
-    public Task PutCart(params CartItem[] items) => new CartController(Carts).UpdateCart(new ShoppingCart
+    public Task PutCart(params CartItem[] items) => new CartController(Carts, new UnitOfWork(Db())).UpdateCart(new ShoppingCart
     {
         Id = CartId, Items = [.. items], DeliveryMethodId = 1
     });
@@ -118,13 +118,13 @@ public sealed class StoreFixture : IDisposable
     {
         var client = new StripeClient("sk_test_x", httpClient: Stripe);
         return new PaymentService(client, Carts, new Infrastructure.Services.CouponService(client), Taxes(),
-            new UnitOfWork(db));
+            new SaleLimitService(db), new UnitOfWork(db));
     }
 
     public async Task StartCheckout()
     {
         await using var db = Db();
-        await Payments(db).CreateOrUpdatePaymentIntent(CartId);
+        await Payments(db).CreateOrUpdatePaymentIntent(CartId, Email);
     }
 
     public async Task<ActionResult<OrderDto>> PlaceOrder(string email = Email, string country = "VN",
@@ -132,7 +132,7 @@ public sealed class StoreFixture : IDisposable
     {
         await using var db = Db();
         var controller = new OrdersController(Carts, Payments(db), Fulfilment(db), new StockService(db),
-            new UnitOfWork(db), Options.Create(new CheckoutSettings()))
+            new SaleLimitService(db), new UnitOfWork(db), Options.Create(new CheckoutSettings()))
         {
             ControllerContext = new ControllerContext
             {

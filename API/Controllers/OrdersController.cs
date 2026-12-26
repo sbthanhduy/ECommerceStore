@@ -14,7 +14,7 @@ namespace API.Controllers;
 
 [Authorize]
 public class OrdersController(ICartService cartService, IPaymentService paymentService,
-    IOrderFulfilmentService fulfilment, IStockService stock, IUnitOfWork unit,
+    IOrderFulfilmentService fulfilment, IStockService stock, ISaleLimitService saleLimits, IUnitOfWork unit,
     IOptions<CheckoutSettings> settings) : BaseApiController
 {
     /// <summary>
@@ -51,7 +51,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         cart.Country = orderDto.ShippingAddress.Country;
         await cartService.SetCartAsync(cart);
 
-        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cart.Id);
+        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cart.Id, email);
 
         if (pricedCart == null) return BadRequest("Cart not found");
 
@@ -88,7 +88,13 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         // Not extended by another attempt, otherwise someone could keep items reserved forever
         order.PayBefore ??= DateTime.UtcNow.AddMinutes(settings.Value.ReservationMinutes);
 
-        await unit.Complete(() => stock.TakeAsync(order.OrderItems, insteadOf: alreadyReserved));
+        await unit.Complete(async () =>
+        {
+            await stock.TakeAsync(order.OrderItems, insteadOf: alreadyReserved);
+            // Again, and after taking the stock: that makes other orders for the same product wait, so a
+            // customer can't pass the limit by ordering in two tabs at the same moment
+            await saleLimits.CheckAsync(email, paymentIntentId, pricedCart.Cart.Items);
+        });
 
         return order.ToDto();
     }

@@ -17,7 +17,14 @@ data class Product(
     val brand: String,
     val quantityInStock: Int,
     val variants: List<ProductVariant> = emptyList(),
-)
+    /** The sale is only filled in while it is running. */
+    val salePrice: Double? = null,
+    val saleEndsAt: String? = null,
+    val saleLimit: Int? = null,
+) {
+    /** What a customer pays now. */
+    val currentPrice get() = salePrice ?: price
+}
 
 @Serializable
 data class ProductVariant(
@@ -27,7 +34,10 @@ data class ProductVariant(
     val price: Double,
     val quantityInStock: Int,
     val name: String,
-)
+    val salePrice: Double? = null,
+) {
+    val currentPrice get() = salePrice ?: price
+}
 
 @Serializable
 data class Cart(

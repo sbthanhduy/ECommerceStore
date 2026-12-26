@@ -34,7 +34,14 @@
             </ng-container>
             <ng-container matColumnDef="price">
                 <th mat-header-cell *matHeaderCellDef>Price</th>
-                <td mat-cell *matCellDef="let product">{{product.price | currency}}</td>
+                <td mat-cell *matCellDef="let product">
+                    @if (product.salePrice) {
+                        <span class="text-red-600">{{product.salePrice | currency}}</span>
+                        <s class="ml-1 text-gray-500">{{product.price | currency}}</s>
+                    } @else {
+                        {{product.price | currency}}
+                    }
+                </td>
             </ng-container>
             <ng-container matColumnDef="stock">
                 <th mat-header-cell *matHeaderCellDef>In stock</th>
@@ -48,6 +55,9 @@
                     <div class="flex gap-2">
                         <button mat-icon-button aria-label="Edit" (click)="openForm(product)">
                             <mat-icon>edit</mat-icon>
+                        </button>
+                        <button mat-icon-button aria-label="Sale" matTooltip="Sale" (click)="openSale(product)">
+                            <mat-icon>sell</mat-icon>
                         </button>
                         <button mat-icon-button aria-label="Delete" (click)="delete(product)">
                             <mat-icon color="warn">delete</mat-icon>

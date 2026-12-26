@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Cart, CartItem, Coupon } from '../../shared/models/cart';
-import { Product, ProductVariant } from '../../shared/models/product';
+import { currentPrice, Product, ProductVariant } from '../../shared/models/product';
 import { TaxService } from './tax.service';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { DeliveryMethod } from '../../shared/models/deliveryMethod';
@@ -137,7 +137,7 @@ export class CartService {
       variantId: variant?.id,
       variantName: variant?.name,
       productName: item.name,
-      price: variant?.price ?? item.price,
+      price: currentPrice(item, variant),
       quantity: 0,
       pictureUrl: item.pictureUrl,
       brand: item.brand,

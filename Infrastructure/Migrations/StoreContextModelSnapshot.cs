@@ -353,6 +353,18 @@ namespace Infrastructure.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("SaleEndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("SaleLimit")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("SalePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("SaleStartsAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -384,6 +396,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("QuantityInStock")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("SalePrice")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Size")
                         .IsRequired()

@@ -97,6 +97,7 @@ builder.Services.AddHostedService<EmailOutboxService>();
 builder.Services.AddScoped<IEmailSender<AppUser>, IdentityEmailSender>();
 builder.Services.AddScoped<IOrderFulfilmentService, OrderFulfilmentService>();
 builder.Services.AddScoped<IStockService, StockService>();
+builder.Services.AddScoped<ISaleLimitService, SaleLimitService>();
 builder.Services.AddHostedService<ExpiredOrdersService>();
 builder.Services.AddOptions<CheckoutSettings>().Bind(builder.Configuration.GetSection("Checkout"))
     .Validate(x => x.ReservationMinutes is >= 5 and <= 120, "Checkout:ReservationMinutes must be 5 to 120")

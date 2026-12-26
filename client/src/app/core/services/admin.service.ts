@@ -4,6 +4,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { OrderParams } from '../../shared/models/orderParams';
 import { Pagination } from '../../shared/models/pagination';
 import { Order } from '../../shared/models/order';
+import { Sale, SaleToSave } from '../../shared/models/sale';
 
 @Injectable({
   providedIn: 'root'
@@ -46,6 +47,22 @@ export class AdminService {
 
   deleteProduct(id: number) {
     return this.http.delete(this.baseUrl + 'products/' + id);
+  }
+
+  getSales() {
+    return this.http.get<Sale[]>(this.baseUrl + 'admin/sales');
+  }
+
+  getSale(productId: number) {
+    return this.http.get<Sale>(this.baseUrl + 'admin/sales/' + productId);
+  }
+
+  saveSale(productId: number, sale: SaleToSave) {
+    return this.http.put<Sale>(this.baseUrl + 'admin/sales/' + productId, sale);
+  }
+
+  removeSale(productId: number) {
+    return this.http.delete(this.baseUrl + 'admin/sales/' + productId);
   }
 
 }

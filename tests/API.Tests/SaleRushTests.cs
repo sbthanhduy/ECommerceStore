@@ -81,13 +81,16 @@ public sealed class SaleRushTests : IAsyncLifetime
     };
 
     /// <summary>Returns whether the customer got the items.</summary>
-    private async Task<bool> Buy(int customer, params OrderItem[] items)
+    private Task<bool> Buy(int customer, params OrderItem[] items) =>
+        Buy($"{customer}@test.com", $"pi_{customer}", items);
+
+    private async Task<bool> Buy(string email, string intent, OrderItem[] items)
     {
         await using var db = Db();
         var unit = new UnitOfWork(db);
         unit.Repository<Order>().Add(new Order
         {
-            BuyerEmail = $"{customer}@test.com", PaymentIntentId = $"pi_{customer}", OrderItems = [.. items],
+            BuyerEmail = email, PaymentIntentId = intent, OrderItems = [.. items],
             DeliveryMethod = await db.DeliveryMethods.FirstAsync(),
             ShippingAddress = new ShippingAddress
             {
@@ -98,7 +101,15 @@ public sealed class SaleRushTests : IAsyncLifetime
 
         try
         {
-            await unit.Complete(() => new StockService(db).TakeAsync(items));
+            await unit.Complete(async () =>
+            {
+                await new StockService(db).TakeAsync(items);
+                await new SaleLimitService(db).CheckAsync(email, intent, [.. items.Select(x => new CartItem
+                {
+                    ProductId = x.ItemOrdered.ProductId, Quantity = x.Quantity, ProductName = "", PictureUrl = "",
+                    Brand = "", Type = ""
+                })]);
+            });
             return true;
         }
         catch (BusinessRuleException)
@@ -137,6 +148,25 @@ public sealed class SaleRushTests : IAsyncLifetime
         await using var db = Db();
         // Whoever didn't get the boots didn't lose any watches either
         Assert.Equal(200 - 10 * 3, (await db.Products.SingleAsync(x => x.Id == _watch)).QuantityInStock);
+    }
+
+    [Fact]
+    public async Task One_customer_cannot_pass_the_sale_limit_with_many_tabs()
+    {
+        await using (var db = Db())
+        {
+            var watch = await db.Products.SingleAsync(x => x.Id == _watch);
+            (watch.SalePrice, watch.SaleLimit) = (5m, 2);
+            (watch.SaleStartsAt, watch.SaleEndsAt) = (DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1));
+            await db.SaveChangesAsync();
+        }
+
+        var results = await AtTheSameTime(12, x => Buy("greedy@test.com", $"pi_{x}", [Item(_watch, null, 1)]));
+
+        Assert.Equal(2, results.Count(x => x));
+
+        await using var check = Db();
+        Assert.Equal(198, (await check.Products.SingleAsync(x => x.Id == _watch)).QuantityInStock);
     }
 
     [Fact]

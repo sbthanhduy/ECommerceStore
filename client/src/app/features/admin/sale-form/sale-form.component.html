@@ -1,0 +1,64 @@
+<h2 mat-dialog-title>Sale{{sale ? ' of ' + sale.productName : ''}}</h2>
+@if (sale) {
+<form [formGroup]="form" (ngSubmit)="save()">
+    <mat-dialog-content>
+        <div class="flex gap-2 items-baseline mt-2">
+            <mat-form-field appearance="outline">
+                <mat-label>Discount in %</mat-label>
+                <input matInput type="number" min="1" max="99" formControlName="percent">
+            </mat-form-field>
+            <button mat-stroked-button type="button" [disabled]="!form.value.percent || form.controls.percent.invalid"
+                (click)="applyPercent()">Calculate prices</button>
+        </div>
+
+        @for (price of prices.controls; track price; let i = $index) {
+            <div class="flex gap-4 items-baseline">
+                <span class="flex-1">
+                    {{rows[i].name}} <span class="text-gray-500">(regular price {{rows[i].price | currency}})</span>
+                </span>
+                <mat-form-field appearance="outline">
+                    <mat-label>Sale price</mat-label>
+                    <input matInput type="number" min="0.01" step="0.01" [formControl]="price">
+                    @if (price.invalid) {
+                        <mat-error>Must be lower than the regular price</mat-error>
+                    }
+                </mat-form-field>
+            </div>
+        }
+        @if (sale.variants.length > 0) {
+            <p class="mb-4 text-gray-500">Leave a price empty to keep that size or colour out of the sale.</p>
+        }
+
+        <div class="grid grid-cols-2 gap-x-4">
+            <mat-form-field appearance="outline">
+                <mat-label>Starts</mat-label>
+                <input matInput type="datetime-local" formControlName="startsAt">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+                <mat-label>Ends</mat-label>
+                <input matInput type="datetime-local" formControlName="endsAt">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+                <mat-label>Limit per customer (optional)</mat-label>
+                <input matInput type="number" min="1" max="1000" step="1" formControlName="limit">
+                <mat-hint>All sizes and colours together</mat-hint>
+            </mat-form-field>
+        </div>
+        <p class="mt-2 text-gray-500">Times are in your own time zone ({{timeZone}}).</p>
+        @if (endsBeforeStart) {
+            <p class="mt-2 text-red-600">The sale must end after it starts</p>
+        }
+        @if (errors.length > 0) {
+            <ul class="mt-3 p-4 pl-8 list-disc bg-red-100 text-red-600">
+                @for (error of errors; track $index) {
+                    <li>{{error}}</li>
+                }
+            </ul>
+        }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+        <button mat-button type="button" mat-dialog-close>Cancel</button>
+        <button mat-flat-button type="submit" [disabled]="!canSave">Save</button>
+    </mat-dialog-actions>
+</form>
+}

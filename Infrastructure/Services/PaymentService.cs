@@ -9,20 +9,22 @@ using Stripe;
 namespace Infrastructure.Services;
 
 public class PaymentService(IStripeClient stripeClient, ICartService cartService,
-    ICouponService couponService, ITaxService taxService, IUnitOfWork unit) : IPaymentService
+    ICouponService couponService, ITaxService taxService, ISaleLimitService saleLimits, IUnitOfWork unit)
+    : IPaymentService
 {
     public const string CartIdMetadataKey = "cart_id";
 
     // Stripe rejects smaller card payments in USD
     private const long MinimumChargeInCents = 50;
 
-    public async Task<PricedCart?> CreateOrUpdatePaymentIntent(string cartId)
+    public async Task<PricedCart?> CreateOrUpdatePaymentIntent(string cartId, string buyerEmail)
     {
         var cart = await cartService.GetCartAsync(cartId);
 
         if (cart == null) return null;
 
         await ValidateItemsAsync(cart);
+        await saleLimits.CheckAsync(buyerEmail, cart.PaymentIntentId, cart.Items);
         await RefreshCouponAsync(cart);
 
         var tax = taxService.GetTax(cart.Country)
@@ -138,6 +140,7 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
             throw new BusinessRuleException("Item quantities must be at least 1");
 
         var reserved = await GetReservedItemsAsync(cart);
+        var now = DateTime.UtcNow;
 
         foreach (var group in cart.Items.GroupBy(x => (x.ProductId, x.VariantId)))
         {
@@ -147,19 +150,27 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
 
             var variant = FindVariant(product, group.Key.VariantId);
             var name = variant == null ? product.Name : $"{product.Name} ({variant.Name})";
-            var stock = (variant?.QuantityInStock ?? product.QuantityInStock) + reserved
-                .Where(x => (x.ItemOrdered.ProductId, x.ItemOrdered.VariantId) == group.Key).Sum(x => x.Quantity);
+            var reservedItems = reserved
+                .Where(x => (x.ItemOrdered.ProductId, x.ItemOrdered.VariantId) == group.Key).ToList();
+            var reservedQuantity = reservedItems.Sum(x => x.Quantity);
+            var stock = (variant?.QuantityInStock ?? product.QuantityInStock) + reservedQuantity;
+            var quantity = group.Sum(x => (long)x.Quantity);
 
-            if (group.Sum(x => (long)x.Quantity) > stock)
+            if (quantity > stock)
             {
                 throw new BusinessRuleException(stock > 0
                     ? $"Only {stock} of {name} left in stock"
                     : $"{name} is out of stock");
             }
 
+            var price = product.PriceAt(now, variant);
+
+            // Ordered during the sale, and trying another card after it ended
+            if (reservedQuantity >= quantity) price = Math.Min(price, reservedItems.Max(x => x.Price));
+
             foreach (var item in group)
             {
-                item.Price = variant?.Price ?? product.Price;
+                item.Price = price;
                 item.VariantName = variant?.Name;
                 item.ProductName = product.Name;
                 item.PictureUrl = product.PictureUrl;

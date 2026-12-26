@@ -37,6 +37,9 @@
     </plurals>
     <string name="no_products">No products match your search.</string>
     <string name="price_from">From %1$s</string>
+    <string name="regular_price">Regular price %1$s</string>
+    <string name="sale_ends">Sale ends %1$s</string>
+    <string name="sale_limit">At most %1$d per customer</string>
 
     <!-- Product -->
     <string name="size">Size</string>

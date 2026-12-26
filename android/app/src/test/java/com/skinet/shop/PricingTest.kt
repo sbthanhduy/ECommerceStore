@@ -8,6 +8,7 @@ import com.skinet.shop.data.Coupon
 import com.skinet.shop.data.DeliveryMethod
 import com.skinet.shop.data.Product
 import com.skinet.shop.data.ProductVariant
+import com.skinet.shop.data.ShopApi
 import com.skinet.shop.data.findVariant
 import com.skinet.shop.data.formatCents
 import com.skinet.shop.data.formatPercent
@@ -50,6 +51,19 @@ class PricingTest {
         assertEquals(200, CartTotals.calculate(cart(19.99, coupon = coupon(percentOff = 10.0)), null, vietnam).discount)
         assertEquals(500, CartTotals.calculate(cart(19.99, coupon = coupon(amountOff = 5.0)), null, vietnam).discount)
         assertEquals(0, CartTotals.calculate(cart(3.0, coupon = coupon(amountOff = 5.0)), null, vietnam).total)
+    }
+
+    @Test
+    fun `sale prices from the server replace the regular ones`() {
+        val product = ShopApi.json.decodeFromString<Product>(
+            """{"id":1,"name":"Boots","description":"d","price":20,"salePrice":15,"saleEndsAt":"2026-12-31T17:00:00Z",
+                "saleLimit":2,"pictureUrl":"p","type":"t","brand":"b","quantityInStock":10,"variants":[
+                {"id":1,"size":"M","colour":"","name":"M","price":20,"salePrice":null,"quantityInStock":5},
+                {"id":2,"size":"L","colour":"","name":"L","price":30,"salePrice":15,"quantityInStock":5}]}"""
+        )
+        assertEquals(15.0, product.currentPrice, 0.0)
+        assertEquals(listOf(20.0, 15.0), product.variants.map { it.currentPrice })
+        assertEquals(2, product.saleLimit)
     }
 
     @Test

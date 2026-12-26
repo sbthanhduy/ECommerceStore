@@ -8,6 +8,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
 import { AdminService } from '../../../core/services/admin.service';
 import { DialogService } from '../../../core/services/dialog.service';
 import { ShopService } from '../../../core/services/shop.service';
@@ -15,6 +16,7 @@ import { SnackbarService } from '../../../core/services/snackbar.service';
 import { Product } from '../../../shared/models/product';
 import { ShopParams } from '../../../shared/models/shopParams';
 import { ProductFormComponent } from '../product-form/product-form.component';
+import { SaleFormComponent } from '../sale-form/sale-form.component';
 
 @Component({
   selector: 'app-admin-catalog',
@@ -29,7 +31,8 @@ import { ProductFormComponent } from '../product-form/product-form.component';
     MatIcon,
     MatInput,
     MatPaginator,
-    MatTableModule
+    MatTableModule,
+    MatTooltip
   ],
   templateUrl: './catalog.component.html'
 })
@@ -72,6 +75,14 @@ export class CatalogComponent implements OnInit {
     this.dialog.open(ProductFormComponent, { width: '700px', data: product }).afterClosed().subscribe({
       next: saved => {
         if (saved) this.onChanged('Product saved');
+      }
+    });
+  }
+
+  openSale(product: Product) {
+    this.dialog.open(SaleFormComponent, { width: '700px', data: product.id }).afterClosed().subscribe({
+      next: saved => {
+        if (saved) this.load();
       }
     });
   }

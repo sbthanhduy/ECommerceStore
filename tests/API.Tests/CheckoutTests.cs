@@ -163,7 +163,7 @@ public sealed class CheckoutTests : IDisposable
     [Fact]
     public async Task Browser_cannot_choose_the_payment_intent()
     {
-        await new API.Controllers.CartController(_store.Carts).UpdateCart(new ShoppingCart
+        await new API.Controllers.CartController(_store.Carts, new Infrastructure.Data.UnitOfWork(_store.Db())).UpdateCart(new ShoppingCart
         {
             Id = StoreFixture.CartId, PaymentIntentId = "pi_stolen", ClientSecret = "stolen"
         });

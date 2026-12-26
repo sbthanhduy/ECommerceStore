@@ -48,6 +48,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -295,6 +298,7 @@ fun ProductCard(product: Product, onClick: () -> Unit, openLogin: () -> Unit) {
         Column(Modifier.padding(12.dp)) {
             Text(product.name, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(productPrice(product), style = MaterialTheme.typography.titleMedium)
+            RegularPrice(product.price, product.currentPrice)
             if (product.quantityInStock < 1) {
                 Text(stringResource(R.string.out_of_stock), color = MaterialTheme.colorScheme.error)
             }
@@ -304,8 +308,21 @@ fun ProductCard(product: Product, onClick: () -> Unit, openLogin: () -> Unit) {
 
 @Composable
 fun productPrice(product: Product): String {
-    val price = formatPrice(product.price)
-    return if (product.variants.distinctBy { it.price }.size > 1) stringResource(R.string.price_from, price) else price
+    val price = formatPrice(product.currentPrice)
+    return if (product.variants.distinctBy { it.currentPrice }.size > 1) stringResource(R.string.price_from, price) else price
+}
+
+/** Crossed out, only shown when the product is cheaper now. */
+@Composable
+fun RegularPrice(price: Double, currentPrice: Double) {
+    if (currentPrice >= price) return
+    val description = stringResource(R.string.regular_price, formatPrice(price))
+    Text(
+        formatPrice(price),
+        Modifier.semantics { contentDescription = description },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textDecoration = TextDecoration.LineThrough,
+    )
 }
 
 @Composable

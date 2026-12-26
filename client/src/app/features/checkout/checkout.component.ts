@@ -126,7 +126,15 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       if (this.confirmationToken) {
         // Save the order before charging, so a payment can never end up without an order
         const orderToCreate = await this.createOrderModel();
+        const shownTotal = this.cartService.totals()?.total ?? 0;
         const order = await firstValueFrom(this.orderService.createOrder(orderToCreate));
+
+        // For example because a sale ended while the customer was typing. Never charge more than we showed.
+        if (Math.round(order.total * 100) !== Math.round(shownTotal * 100)) {
+          await firstValueFrom(this.stripeService.createOrUpdatePaymentIntent());
+          throw new Error('Prices have changed. Please check the new total');
+        }
+
         const result = await this.stripeService.confirmPayment(this.confirmationToken);
 
         if (result.paymentIntent?.status === 'succeeded') {

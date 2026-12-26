@@ -3,7 +3,15 @@
       <img mat-card-image src="{{product.pictureUrl}}" alt="Product image">
       <mat-card-content class="mt-2">
         <h2 class="text-sm font-semibold uppercase">{{product.name}}</h2>
-        <p class="font-light">{{hasPriceRange ? 'From ' : ''}}{{product.price | currency}}</p>
+        <p class="font-light">
+          {{hasPriceRange ? 'From ' : ''}}{{price | currency}}
+          @if (price < product.price) {
+            <s class="ml-1 text-gray-500">{{product.price | currency}}</s>
+          }
+          @if (product.salePrice) {
+            <span class="ml-1 px-2 rounded bg-red-600 text-white text-sm">Sale</span>
+          }
+        </p>
       </mat-card-content>
       <mat-card-actions class="flex gap-1" (click)="$event.stopPropagation()">
         <button mat-icon-button (click)="wishlistService.toggle(product)"

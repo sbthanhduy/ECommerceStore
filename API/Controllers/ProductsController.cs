@@ -15,29 +15,32 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
 {
     [Cache(30)]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<Product>>> GetProducts(
+    public async Task<ActionResult<IReadOnlyList<ProductViewDto>>> GetProducts(
         [FromQuery]ProductSpecParams specParams)
     {
         var spec = new ProductSpecification(specParams);
 
-        return await CreatePagedResult(unit.Repository<Product>(), spec, specParams.PageIndex, specParams.PageSize);
+        var now = DateTime.UtcNow;
+
+        return await CreatePagedResult(unit.Repository<Product>(), spec, specParams.PageIndex, specParams.PageSize,
+            x => x.ToViewDto(now));
     }
 
     [Cache(30)]
     [HttpGet("{id:int}")] // api/products/2
-    public async Task<ActionResult<Product>> GetProduct(int id)
+    public async Task<ActionResult<ProductViewDto>> GetProduct(int id)
     {
         var product = await unit.Repository<Product>().GetByIdAsync(id);
 
         if (product == null) return NotFound();
 
-        return product;
+        return product.ToViewDto(DateTime.UtcNow);
     }
 
     [InvalidateCache("api/products")]
     [Authorize(Roles = "Admin")]
     [HttpPost]
-    public async Task<ActionResult<Product>> CreateProduct([FromForm]ProductDto productDto)
+    public async Task<ActionResult<ProductViewDto>> CreateProduct([FromForm]ProductDto productDto)
     {
         if (FindVariantProblem(productDto) is { } problem) return BadRequest(problem);
 
@@ -54,7 +57,7 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
         {
             await UpdateSearchIndex(() => searchIndex.IndexAsync(product), product.Id);
 
-            return CreatedAtAction("GetProduct", new { id = product.Id }, product);
+            return CreatedAtAction("GetProduct", new { id = product.Id }, product.ToViewDto(DateTime.UtcNow));
         }
 
         return BadRequest("Problem creating product");
@@ -73,7 +76,19 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
         if (StockHasChanged(product, productDto))
             return Conflict("Some items were sold in the meantime, please reopen the product");
 
+        var hasSale = product.SaleEndsAt > DateTime.UtcNow;
+
+        // The sale price is stored per variant, or on the product when it has none
+        if (product.Variants.Count == 0 != (productDto.Variants.Count == 0))
+        {
+            if (hasSale) return BadRequest("Please remove the sale of this product before you change its sizes and colours");
+            product.RemoveSale();
+        }
+
         product.MapFromDto(productDto);
+
+        if (hasSale && product.HasSalePriceAboveRegular)
+            return BadRequest("The price must stay higher than the sale price, please change the sale first");
 
         string? replacedPictureId = null;
 

@@ -23,7 +23,7 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
     [HttpPost("{cartId}")]
     public async Task<ActionResult<ShoppingCart>> CreateOrUpdatePaymentIntent(string cartId)
     {
-        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cartId);
+        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cartId, User.GetEmail());
 
         if (pricedCart == null) return BadRequest("Problem with your cart");
 

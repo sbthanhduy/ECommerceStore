@@ -1,0 +1,57 @@
+<div class="p-4">
+    @if (sales.length > 0) {
+        <div class="mat-elevation-z8">
+            <table mat-table [dataSource]="sales" class="bg-white">
+                <ng-container matColumnDef="product">
+                    <th mat-header-cell *matHeaderCellDef>Product</th>
+                    <td mat-cell *matCellDef="let sale">
+                        <a routerLink="/shop/{{sale.productId}}" class="flex items-center gap-2">
+                            <img src="{{sale.pictureUrl}}" alt="" class="w-10 h-10 object-cover">
+                            {{sale.productName}}
+                        </a>
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="price">
+                    <th mat-header-cell *matHeaderCellDef>Sale price</th>
+                    <td mat-cell *matCellDef="let sale">
+                        {{sale.variants.length > 0 ? 'From ' : ''}}{{sale.salePrice | currency}}
+                        <s class="ml-1 text-gray-500">{{sale.price | currency}}</s>
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="starts">
+                    <th mat-header-cell *matHeaderCellDef>Starts</th>
+                    <td mat-cell *matCellDef="let sale">{{sale.startsAt | date: 'd MMM y, HH:mm'}}</td>
+                </ng-container>
+                <ng-container matColumnDef="ends">
+                    <th mat-header-cell *matHeaderCellDef>Ends</th>
+                    <td mat-cell *matCellDef="let sale">{{sale.endsAt | date: 'd MMM y, HH:mm'}}</td>
+                </ng-container>
+                <ng-container matColumnDef="limit">
+                    <th mat-header-cell *matHeaderCellDef>Limit per customer</th>
+                    <td mat-cell *matCellDef="let sale">{{sale.limit ?? 'None'}}</td>
+                </ng-container>
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef>Status</th>
+                    <td mat-cell *matCellDef="let sale" [class.text-green-700]="sale.status === 'Running'">{{sale.status}}</td>
+                </ng-container>
+                <ng-container matColumnDef="action">
+                    <th mat-header-cell *matHeaderCellDef></th>
+                    <td mat-cell *matCellDef="let sale">
+                        <div class="flex gap-2">
+                            <button mat-icon-button aria-label="Edit sale" (click)="edit(sale)">
+                                <mat-icon>edit</mat-icon>
+                            </button>
+                            <button mat-icon-button aria-label="Remove sale" (click)="remove(sale)">
+                                <mat-icon color="warn">delete</mat-icon>
+                            </button>
+                        </div>
+                    </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+            </table>
+        </div>
+    } @else if (loaded) {
+        <p>There are no sales yet. To add one, choose the sale button of a product in the Catalog tab.</p>
+    }
+</div>

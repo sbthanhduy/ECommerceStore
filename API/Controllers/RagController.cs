@@ -1,5 +1,6 @@
 using System.Text.Json;
 using API.DTOs;
+using API.Extensions;
 using API.RequestHelpers;
 using Core.Entities;
 using Core.Interfaces;
@@ -44,9 +45,10 @@ public class RagController(IVectorStoreRecordCollection<string, ProductVector> v
        
         var products = await unitOfWork.Repository<Product>().GetOfIdsAsync(ids);
         // The database returns them in its own order, put the best match first again
-        var result = products.OrderBy(x => ids.IndexOf(x.Id)).ToList();
+        var now = DateTime.UtcNow;
+        var result = products.OrderBy(x => ids.IndexOf(x.Id)).Select(x => x.ToViewDto(now)).ToList();
         var count = result.Count;
-        var pagination = new Pagination<Product>(1, count, count, result);
+        var pagination = new Pagination<ProductViewDto>(1, count, count, result);
 
         return Ok(pagination);
         

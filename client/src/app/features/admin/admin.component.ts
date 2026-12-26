@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { DialogService } from '../../core/services/dialog.service';
 import { OrderStatusPipe } from '../../shared/pipes/order-status.pipe';
 import { CatalogComponent } from './catalog/catalog.component';
+import { SalesComponent } from './sales/sales.component';
 
 @Component({
   selector: 'app-admin',
@@ -31,6 +32,7 @@ import { CatalogComponent } from './catalog/catalog.component';
     MatTabsModule,
     RouterLink,
     CatalogComponent,
+    SalesComponent,
     OrderStatusPipe
   ],
   templateUrl: './admin.component.html',

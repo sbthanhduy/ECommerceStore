@@ -41,6 +41,8 @@ Emails are caught by Mailpit during development, read them on http://localhost:8
 
 Items are reserved when a customer places the order, and return to stock when it isn't paid within `Checkout:ReservationMinutes` (15 by default). So during a sale nobody can pay for an item that is already gone. The product pages are cached for 30 seconds and can show old stock for that long.
 
+Admins put a product on sale with the tag button in the admin catalogue or with "Manage sale" on the product page: a sale price per size or colour, a start and end time, and optionally a limit per customer. The Sales tab lists all sales. Prices change by themselves at the start and end, on the product pages up to 30 seconds later. The limit counts everything a logged-in customer ordered since the sale started, except cancelled and refunded orders.
+
 Tax is set per country in the `Tax` section of `API/appsettings.json`. The shop only delivers to the countries listed there, currently Vietnam. Each rate has a start date, so a new rate can be added before it takes effect. `PricesIncludeTax` says whether product prices already contain the tax (`true`) or it is added at checkout (`false`).
 
 Run the tests with `dotnet test`. The Android app is described in [android/README.md](android/README.md).

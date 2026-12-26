@@ -13,9 +13,25 @@
                     
                     <div class="mt-4 items-center gap-4 flex">
                         <p class="text-3xl font-extrabold text-gray-900">
-                            {{hasUnselectedOptions ? 'From ' : ''}}{{variant?.price ?? product.price | currency}}
+                            {{hasUnselectedOptions ? 'From ' : ''}}{{price | currency}}
                         </p>
+                        @if (price < regularPrice) {
+                            <s class="text-xl text-gray-500">{{regularPrice | currency}}</s>
+                            <span class="px-2 py-1 rounded bg-red-600 text-white font-semibold">
+                                -{{(1 - price / regularPrice) * 100 | number: '1.0-0'}}%
+                            </span>
+                        }
+                        <button *appIsAdmin mat-stroked-button (click)="manageSale()">
+                            <mat-icon>sell</mat-icon>
+                            Manage sale
+                        </button>
                     </div>
+
+                    @if (product.salePrice) {
+                        <p class="mt-2 text-red-600">
+                            Sale ends {{product.saleEndsAt | date: 'd MMM y, HH:mm'}}{{product.saleLimit ? '. At most ' + product.saleLimit + ' per customer' : ''}}
+                        </p>
+                    }
 
                     @if (product.variants.length > 0) {
                         <div class="flex gap-4 mt-6">
@@ -65,7 +81,7 @@
 
                         <mat-form-field appearance="outline" class="flex">
                             <mat-label>Quantity</mat-label>
-                            <input matInput min="0" [max]="stock" [(ngModel)]="quantity" type="number">
+                            <input matInput min="0" [max]="maxQuantity" [(ngModel)]="quantity" type="number">
                         </mat-form-field>
                     </div>
 

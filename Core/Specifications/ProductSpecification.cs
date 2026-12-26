@@ -15,10 +15,10 @@ public class ProductSpecification : BaseSpecification<Product>
         switch (specParams.Sort)
         {
             case "priceAsc":
-                AddOrderBy(x => x.Price);
+                AddOrderBy(Product.PriceForSorting(DateTime.UtcNow));
                 break;
             case "priceDesc":
-                AddOrderByDescending(x => x.Price);
+                AddOrderByDescending(Product.PriceForSorting(DateTime.UtcNow));
                 break;
             default:
                 AddOrderBy(x => x.Name);

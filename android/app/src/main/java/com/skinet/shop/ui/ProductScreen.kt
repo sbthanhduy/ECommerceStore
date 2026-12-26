@@ -171,15 +171,20 @@ private fun ProductOptions(model: ProductViewModel, product: Product) {
         (product.colours.isNotEmpty() && model.colour == null)
     val stock = variant?.quantityInStock ?: product.quantityInStock
     val inCart = cart?.items?.find { it.isSame(product.id, variant?.id) }?.quantity ?: 0
-    val available = if (mustChoose) 0 else stock - inCart
+    val available = if (mustChoose) 0 else minOf(stock, product.saleLimit ?: stock) - inCart
 
     Text("${product.brand} · ${product.type}", color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(product.name, style = MaterialTheme.typography.headlineSmall)
     Text(
-        variant?.let { formatPrice(it.price) } ?: productPrice(product),
+        variant?.let { formatPrice(it.currentPrice) } ?: productPrice(product),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
     )
+    RegularPrice(variant?.price ?: product.price, variant?.currentPrice ?: product.currentPrice)
+    if (product.saleEndsAt != null) {
+        Text(stringResource(R.string.sale_ends, formatDateTime(product.saleEndsAt)), color = MaterialTheme.colorScheme.error)
+    }
+    product.saleLimit?.let { Text(stringResource(R.string.sale_limit, it)) }
 
     Options(stringResource(R.string.size), product.sizes, model.size) { model.size = it; model.quantity = 1 }
     Options(stringResource(R.string.colour), product.colours, model.colour) { model.colour = it; model.quantity = 1 }

@@ -1,5 +1,5 @@
 import { Component, inject, Input } from '@angular/core';
-import { Product } from '../../../shared/models/product';
+import { currentPrice, Product } from '../../../shared/models/product';
 import { MatCard, MatCardActions, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { CurrencyPipe } from '@angular/common';
@@ -27,8 +27,12 @@ import { WishlistService } from '../../../core/services/wishlist.service';
 export class ProductItemComponent {
   @Input() product?: Product;
 
+  get price() {
+    return this.product ? currentPrice(this.product) : 0;
+  }
+
   get hasPriceRange() {
-    return this.product?.variants.some(x => x.price !== this.product?.price);
+    return this.product?.variants.some(x => currentPrice(this.product!, x) !== this.price);
   }
 
   cartService = inject(CartService);

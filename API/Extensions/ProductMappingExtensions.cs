@@ -5,6 +5,29 @@ namespace API.Extensions;
 
 public static class ProductMappingExtensions
 {
+    public static ProductViewDto ToViewDto(this Product product, DateTime utcNow)
+    {
+        var onSale = product.IsOnSale(utcNow);
+
+        return new ProductViewDto(product.Id, product.Name, product.Description, product.Price,
+            onSale ? product.SalePrice : null, onSale ? product.SaleEndsAt : null, onSale ? product.SaleLimit : null,
+            product.PictureUrl, product.Type, product.Brand, product.QuantityInStock,
+            product.Variants.Select(x => new ProductVariantViewDto(x.Id, x.Size, x.Colour, x.Name, x.Price,
+                onSale ? x.SalePrice : null, x.QuantityInStock)).ToList());
+    }
+
+    public static SaleDto ToSaleDto(this Product product, DateTime utcNow)
+    {
+        var status = product.SalePrice == null ? "None"
+            : product.IsOnSale(utcNow) ? "Running"
+            : product.SaleStartsAt > utcNow ? "Scheduled"
+            : "Ended";
+
+        return new SaleDto(product.Id, product.Name, product.PictureUrl, product.Price, product.SalePrice,
+            product.SaleStartsAt, product.SaleEndsAt, product.SaleLimit, status,
+            product.Variants.Select(x => new SaleVariantDto(x.Id, x.Name, x.Price, x.SalePrice)).ToList());
+    }
+
     public static Product ToEntity(this ProductDto productDto, string pictureUrl ="", string  picturePublicId ="")
     {
         var product = new Product()
