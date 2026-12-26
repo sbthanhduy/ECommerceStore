@@ -54,6 +54,8 @@ public sealed class SaleRushTests : IAsyncLifetime
         {
             ShortName = "UPS", DeliveryTime = "1 day", Description = "Fast", Price = 5m
         });
+        db.Users.AddRange(Enumerable.Range(1, 60).Select(x => $"{x}@test.com").Append("greedy@test.com")
+            .Select(x => new AppUser { Id = x, UserName = x, Email = x }));
         await db.SaveChangesAsync();
 
         (_boots, _medium, _watch) = (boots.Id, boots.Variants[0].Id, watch.Id);
@@ -90,7 +92,7 @@ public sealed class SaleRushTests : IAsyncLifetime
         var unit = new UnitOfWork(db);
         unit.Repository<Order>().Add(new Order
         {
-            BuyerEmail = email, PaymentIntentId = intent, OrderItems = [.. items],
+            BuyerId = email, BuyerEmail = email, PaymentIntentId = intent, OrderItems = [.. items],
             DeliveryMethod = await db.DeliveryMethods.FirstAsync(),
             ShippingAddress = new ShippingAddress
             {

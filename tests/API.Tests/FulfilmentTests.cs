@@ -44,7 +44,7 @@ public sealed class FulfilmentTests : IAsyncLifetime
         Assert.Equal(OrderStatus.Delivered, order.Status);
         Assert.Equal(DateTimeKind.Utc, order.ShippedAt!.Value.Kind);
         Assert.Contains("&lt;b&gt;1Z&lt;/b&gt;", (await _store.Outbox())[^1].HtmlBody, StringComparison.Ordinal);
-        await Assert.ThrowsAsync<BusinessRuleException>(() => Do(x => x.CancelAsync(1, StoreFixture.Email)));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => Do(x => x.CancelAsync(1, _store.BuyerId())));
     }
 
     [Fact]
@@ -83,10 +83,10 @@ public sealed class FulfilmentTests : IAsyncLifetime
     {
         await using (var db = _store.Db())
         {
-            Assert.Null(await _store.Fulfilment(db).CancelAsync(1, "other@test.com"));
+            Assert.Null(await _store.Fulfilment(db).CancelAsync(1, _store.BuyerId("other@test.com")));
         }
 
-        await Do(x => x.CancelAsync(1, StoreFixture.Email));
+        await Do(x => x.CancelAsync(1, _store.BuyerId()));
 
         Assert.Equal(OrderStatus.Cancelled, (await Order()).Status);
         Assert.Equal(10, await _store.Stock(1));
@@ -99,7 +99,7 @@ public sealed class FulfilmentTests : IAsyncLifetime
     {
         _store.Stripe.RefundsFail = true;
 
-        await Assert.ThrowsAsync<BusinessRuleException>(() => Do(x => x.CancelAsync(1, StoreFixture.Email)));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => Do(x => x.CancelAsync(1, _store.BuyerId())));
 
         Assert.Equal((OrderStatus.PaymentReceived, 0m), ((await Order()).Status, (await Order()).RefundedAmount));
         Assert.Equal(8, await _store.Stock(1));
@@ -113,10 +113,10 @@ public sealed class FulfilmentTests : IAsyncLifetime
         await _store.PlaceOrder();
 
         _store.Stripe.Status = "succeeded";
-        await Assert.ThrowsAsync<BusinessRuleException>(() => Do(x => x.CancelAsync(2, StoreFixture.Email)));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => Do(x => x.CancelAsync(2, _store.BuyerId())));
 
         _store.Stripe.Status = "requires_payment_method";
-        await Do(x => x.CancelAsync(2, StoreFixture.Email));
+        await Do(x => x.CancelAsync(2, _store.BuyerId()));
 
         Assert.Equal("canceled", _store.Stripe.Status);
         Assert.Equal(OrderStatus.Cancelled, (await _store.Orders())[1].Status);

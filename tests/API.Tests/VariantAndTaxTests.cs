@@ -55,7 +55,7 @@ public sealed class VariantAndTaxTests : IAsyncLifetime
             Assert.Equal([3, 0], boots.Variants.OrderBy(x => x.Id).Select(x => x.QuantityInStock));
             Assert.Equal(3, boots.QuantityInStock);
 
-            await _store.Fulfilment(db).CancelAsync(1, StoreFixture.Email);
+            await _store.Fulfilment(db).CancelAsync(1, _store.BuyerId());
         }
 
         Assert.Equal(6, await _store.Stock(1));

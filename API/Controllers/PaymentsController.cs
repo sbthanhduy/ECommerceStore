@@ -23,7 +23,7 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
     [HttpPost("{cartId}")]
     public async Task<ActionResult<ShoppingCart>> CreateOrUpdatePaymentIntent(string cartId)
     {
-        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cartId, User.GetEmail());
+        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cartId, User.GetId());
 
         if (pricedCart == null) return BadRequest("Problem with your cart");
 
@@ -145,8 +145,11 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
     {
         try
         {
-            await hubContext.Clients.Group(NotificationHub.GroupFor(order.BuyerEmail))
-                .SendAsync("OrderCompleteNotification", order.ToDto());
+            if (order.BuyerId != null)
+            {
+                await hubContext.Clients.Group(NotificationHub.GroupFor(order.BuyerId))
+                    .SendAsync("OrderCompleteNotification", order.ToDto());
+            }
 
             if (intent.Metadata != null &&
                 intent.Metadata.TryGetValue(PaymentService.CartIdMetadataKey, out var cartId))

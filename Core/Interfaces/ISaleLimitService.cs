@@ -9,5 +9,5 @@ public interface ISaleLimitService
     /// counting what they ordered earlier in the same sale.
     /// </summary>
     /// <param name="paymentIntentId">An earlier attempt of the same order, which doesn't count.</param>
-    Task CheckAsync(string buyerEmail, string? paymentIntentId, IReadOnlyCollection<CartItem> items);
+    Task CheckAsync(string buyerId, string? paymentIntentId, IReadOnlyCollection<CartItem> items);
 }

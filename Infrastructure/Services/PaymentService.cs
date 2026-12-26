@@ -17,14 +17,14 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
     // Stripe rejects smaller card payments in USD
     private const long MinimumChargeInCents = 50;
 
-    public async Task<PricedCart?> CreateOrUpdatePaymentIntent(string cartId, string buyerEmail)
+    public async Task<PricedCart?> CreateOrUpdatePaymentIntent(string cartId, string buyerId)
     {
         var cart = await cartService.GetCartAsync(cartId);
 
         if (cart == null) return null;
 
         await ValidateItemsAsync(cart);
-        await saleLimits.CheckAsync(buyerEmail, cart.PaymentIntentId, cart.Items);
+        await saleLimits.CheckAsync(buyerId, cart.PaymentIntentId, cart.Items);
         await RefreshCouponAsync(cart);
 
         var tax = taxService.GetTax(cart.Country)
@@ -122,7 +122,7 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
         var intent = await service.CreateAsync(new PaymentIntentCreateOptions
         {
             Amount = total,
-            Currency = "usd",
+            Currency = StoreCurrency.Code.ToLowerInvariant(),
             PaymentMethodTypes = ["card"],
             Metadata = new Dictionary<string, string> { [CartIdMetadataKey] = cart.Id }
         });

@@ -37,7 +37,7 @@ public class StoreEmails(IOptions<EmailSettings> options)
 
         if (order.Discount > 0) body.Append(Row("Discount", -order.Discount));
 
-        body.Append(Row("Delivery", order.DeliveryMethod.Price));
+        body.Append(Row("Delivery", order.ShippingPrice));
 
         var tax = $"{order.TaxName} {order.TaxPercent:0.##}%";
         if (!order.TaxIncluded && order.TaxAmount > 0) body.Append(Row(tax, order.TaxAmount));

@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -139,6 +140,24 @@ public sealed partial class AccountTests : IAsyncLifetime
         await Post("forgotPassword", new { email = StoreFixture.Email });
 
         Assert.Equal(2, (await _store.Outbox()).Count(x => x.Subject == "Reset your password"));
+    }
+
+    [Fact]
+    public async Task Logged_in_customer_never_sees_the_account_that_took_over_their_old_email()
+    {
+        await Register();
+        await LogIn(Password); // This login keeps the old address until it is renewed
+
+        await using (var db = _store.Db())
+        {
+            await db.Users.ExecuteUpdateAsync(x => x.SetProperty(u => u.Email, "new@test.com")
+                .SetProperty(u => u.UserName, "new@test.com").SetProperty(u => u.NormalizedUserName, "NEW@TEST.COM"));
+        }
+
+        await Register();
+
+        var info = await _client.GetFromJsonAsync<JsonElement>("/api/account/user-info");
+        Assert.Equal("new@test.com", info.GetProperty("email").GetString());
     }
 
     [Fact]

@@ -61,7 +61,7 @@ public class AccountController(SignInManager<AppUser> signInManager, IUnitOfWork
     [HttpPost("resend-confirmation")]
     public async Task<ActionResult> ResendConfirmation()
     {
-        var user = await signInManager.UserManager.GetUserByEmail(User);
+        var user = await signInManager.UserManager.GetCurrentUser(User);
 
         if (!user.EmailConfirmed) await QueueConfirmationEmail(user);
 
@@ -128,7 +128,7 @@ public class AccountController(SignInManager<AppUser> signInManager, IUnitOfWork
     {
         if (User.Identity?.IsAuthenticated == false) return NoContent();
 
-        var user = await signInManager.UserManager.GetUserByEmailWithAddress(User);
+        var user = await signInManager.UserManager.GetCurrentUserWithAddress(User);
 
         return Ok(new
         {
@@ -151,7 +151,7 @@ public class AccountController(SignInManager<AppUser> signInManager, IUnitOfWork
     [HttpPost("address")]
     public async Task<ActionResult<Address>> CreateOrUpdateAddress(AddressDto addressDto)
     {
-        var user = await signInManager.UserManager.GetUserByEmailWithAddress(User);
+        var user = await signInManager.UserManager.GetCurrentUserWithAddress(User);
 
         if (user.Address == null)
         {
@@ -173,7 +173,7 @@ public class AccountController(SignInManager<AppUser> signInManager, IUnitOfWork
     [HttpPost("change-password")]
     public async Task<ActionResult> ChangePassword(ChangePasswordDto changePasswordDto)
     {
-        var user = await signInManager.UserManager.GetUserByEmail(User);
+        var user = await signInManager.UserManager.GetCurrentUser(User);
 
         var result = await signInManager.UserManager.ChangePasswordAsync(user,
             changePasswordDto.CurrentPassword, changePasswordDto.NewPassword);

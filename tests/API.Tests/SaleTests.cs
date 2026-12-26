@@ -107,7 +107,7 @@ public sealed class SaleTests : IDisposable
         await Order(2);
 
         await using (var db = _store.Db())
-            await _store.Fulfilment(db).CancelAsync((await LastOrder()).Id, StoreFixture.Email);
+            await _store.Fulfilment(db).CancelAsync((await LastOrder()).Id, _store.BuyerId());
 
         await Order(2);
     }

@@ -9,7 +9,7 @@ namespace Infrastructure.Services;
 
 public class SaleLimitService(StoreContext context) : ISaleLimitService
 {
-    public async Task CheckAsync(string buyerEmail, string? paymentIntentId, IReadOnlyCollection<CartItem> items)
+    public async Task CheckAsync(string buyerId, string? paymentIntentId, IReadOnlyCollection<CartItem> items)
     {
         var now = DateTime.UtcNow;
         var productIds = items.Select(x => x.ProductId).Distinct().ToList();
@@ -23,7 +23,7 @@ public class SaleLimitService(StoreContext context) : ISaleLimitService
         foreach (var sale in sales)
         {
             var alreadyOrdered = await context.Orders
-                .Where(x => x.BuyerEmail == buyerEmail && x.PaymentIntentId != paymentIntentId &&
+                .Where(x => x.BuyerId == buyerId && x.PaymentIntentId != paymentIntentId &&
                     x.OrderDate >= sale.SaleStartsAt &&
                     x.Status != OrderStatus.Cancelled && x.Status != OrderStatus.Refunded)
                 .SelectMany(x => x.OrderItems)

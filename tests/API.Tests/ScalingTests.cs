@@ -52,7 +52,7 @@ public sealed class ScalingTests : IDisposable
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
-        builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, EmailHeaderAuth>("test", null);
+        builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, UserHeaderAuth>("test", null);
         builder.Services.AddAuthorization();
         builder.Services.AddStoreNotifications(RedisFactAttribute.Redis!);
 
@@ -64,12 +64,12 @@ public sealed class ScalingTests : IDisposable
         return app;
     }
 
-    private static async Task<(HubConnection, TaskCompletionSource<string>)> Connect(WebApplication server, string email)
+    private static async Task<(HubConnection, TaskCompletionSource<string>)> Connect(WebApplication server, string userId)
     {
         // The same options as the web client
         var connection = new HubConnectionBuilder().WithUrl(server.Urls.First() + "/hub/notifications", options =>
         {
-            options.Headers["X-Email"] = email;
+            options.Headers["X-User"] = userId;
             options.Transports = HttpTransportType.WebSockets;
             options.SkipNegotiation = true;
         }).Build();
@@ -85,19 +85,19 @@ public sealed class ScalingTests : IDisposable
     {
         await using var first = await StartServer();
         await using var second = await StartServer();
-        var (anna, annaReceived) = await Connect(first, "anna@test.com");
-        var (ben, benReceived) = await Connect(first, "ben@test.com");
+        var (anna, annaReceived) = await Connect(first, "anna");
+        var (ben, benReceived) = await Connect(first, "ben");
         await using var _ = anna;
         await using var __ = ben;
 
         // Stripe's message about the payment arrives at the other server
         var hub = second.Services.GetRequiredService<IHubContext<NotificationHub>>();
-        await hub.Clients.Group(NotificationHub.GroupFor("Anna@test.com")).SendAsync("OrderCompleteNotification", "paid");
+        await hub.Clients.Group(NotificationHub.GroupFor("anna")).SendAsync("OrderCompleteNotification", "paid");
 
         Assert.Equal("paid", await annaReceived.Task.WaitAsync(TimeSpan.FromSeconds(10)));
 
         // Sent later, so when it is here the first one would have been too
-        await hub.Clients.Group(NotificationHub.GroupFor("ben@test.com")).SendAsync("OrderCompleteNotification", "for ben");
+        await hub.Clients.Group(NotificationHub.GroupFor("ben")).SendAsync("OrderCompleteNotification", "for ben");
         Assert.Equal("for ben", await benReceived.Task.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
@@ -224,12 +224,12 @@ public sealed class ScalingTests : IDisposable
         Assert.All(await _store.Outbox(), x => Assert.NotNull(x.SentAt));
     }
 
-    private sealed class EmailHeaderAuth(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger,
+    private sealed class UserHeaderAuth(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger,
         UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
-            var identity = new ClaimsIdentity([new Claim(ClaimTypes.Email, Request.Headers["X-Email"].ToString())], "test");
+            var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Request.Headers["X-User"].ToString())], "test");
             return Task.FromResult(AuthenticateResult.Success(
                 new AuthenticationTicket(new ClaimsPrincipal(identity), "test")));
         }

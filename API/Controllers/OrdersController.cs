@@ -24,7 +24,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
     [HttpPost]
     public async Task<ActionResult<OrderDto>> CreateOrder(CreateOrderDto orderDto)
     {
-        var email = User.GetEmail();
+        var buyerId = User.GetId();
 
         var cart = await cartService.GetCartAsync(orderDto.CartId);
 
@@ -40,7 +40,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         var order = await unit.Repository<Order>()
             .GetEntityWithSpec(new OrderSpecification(cart.PaymentIntentId, true));
 
-        if (order != null && order.BuyerEmail != email) return BadRequest("Problem with your cart");
+        if (order != null && order.BuyerId != buyerId) return BadRequest("Problem with your cart");
 
         if (order != null && order.Status is not (OrderStatus.Pending or OrderStatus.PaymentFailed))
             return BadRequest("This order is already closed, please start a new checkout");
@@ -51,7 +51,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         cart.Country = orderDto.ShippingAddress.Country;
         await cartService.SetCartAsync(cart);
 
-        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cart.Id, email);
+        var pricedCart = await paymentService.CreateOrUpdatePaymentIntent(cart.Id, buyerId);
 
         if (pricedCart == null) return BadRequest("Cart not found");
 
@@ -63,7 +63,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
 
         if (order == null)
         {
-            order = new Order { BuyerEmail = email, PaymentIntentId = paymentIntentId };
+            order = new Order { BuyerId = buyerId, BuyerEmail = User.GetEmail(), PaymentIntentId = paymentIntentId };
             unit.Repository<Order>().Add(order);
         }
         else
@@ -79,6 +79,8 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         order.PaymentSummary = orderDto.PaymentSummary;
         order.Subtotal = CartTotals.FromCents(pricedCart.Totals.Subtotal);
         order.Discount = CartTotals.FromCents(pricedCart.Totals.Discount);
+        order.ShippingPrice = CartTotals.FromCents(pricedCart.Totals.Shipping);
+        order.Currency = StoreCurrency.Code;
         order.TaxName = pricedCart.Tax.Name;
         order.TaxPercent = pricedCart.Tax.RatePercent;
         order.TaxAmount = CartTotals.FromCents(pricedCart.Totals.Tax);
@@ -93,7 +95,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
             await stock.TakeAsync(order.OrderItems, insteadOf: alreadyReserved);
             // Again, and after taking the stock: that makes other orders for the same product wait, so a
             // customer can't pass the limit by ordering in two tabs at the same moment
-            await saleLimits.CheckAsync(email, paymentIntentId, pricedCart.Cart.Items);
+            await saleLimits.CheckAsync(buyerId, paymentIntentId, pricedCart.Cart.Items);
         });
 
         return order.ToDto();
@@ -102,7 +104,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetOrdersForUser()
     {
-        var spec = new OrderSpecification(User.GetEmail());
+        var spec = new OrderSpecification(User.GetId());
 
         var orders = await unit.Repository<Order>().ListAsync(spec);
 
@@ -114,7 +116,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
     [HttpGet("{id:int}")]
     public async Task<ActionResult<OrderDto>> GetOrderById(int id)
     {
-        var spec = new OrderSpecification(User.GetEmail(), id);
+        var spec = new OrderSpecification(User.GetId(), id);
 
         var order = await unit.Repository<Order>().GetEntityWithSpec(spec);
 
@@ -126,7 +128,7 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
     [HttpPost("{id:int}/cancel")]
     public async Task<ActionResult<OrderDto>> CancelOrder(int id)
     {
-        var order = await fulfilment.CancelAsync(id, User.GetEmail());
+        var order = await fulfilment.CancelAsync(id, User.GetId());
 
         if (order == null) return NotFound();
 

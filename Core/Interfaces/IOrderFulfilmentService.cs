@@ -13,7 +13,7 @@ public interface IOrderFulfilmentService
     Task<Order?> RefundAsync(int orderId, decimal? amount, bool restock);
 
     /// <summary>Cancels a customer's own order before it ships, and refunds it if it was paid.</summary>
-    Task<Order?> CancelAsync(int orderId, string buyerEmail);
+    Task<Order?> CancelAsync(int orderId, string buyerId);
 
     /// <summary>Cancels an order that wasn't paid in time. Does nothing if it was.</summary>
     Task CancelExpiredAsync(int orderId);

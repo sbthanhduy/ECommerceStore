@@ -113,7 +113,7 @@ public sealed class ReservationTests : IDisposable
     {
         await ReserveWatches();
         await using var db = _store.Db();
-        await _store.Fulfilment(db).CancelAsync(1, StoreFixture.Email);
+        await _store.Fulfilment(db).CancelAsync(1, _store.BuyerId());
 
         Assert.Equal(3, await _store.Stock(2));
     }

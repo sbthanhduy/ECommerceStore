@@ -1,4 +1,5 @@
-﻿using Core.Entities.OrderAggregate;
+﻿using Core.Entities;
+using Core.Entities.OrderAggregate;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -23,7 +24,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.RefundedAmount).HasColumnType("decimal(18,2)").IsConcurrencyToken();
         builder.Property(x => x.BuyerEmail).HasMaxLength(256);
         builder.Property(x => x.PaymentIntentId).HasMaxLength(255);
-        builder.HasIndex(x => x.BuyerEmail);
+        // Orders are records of what was sold: they stay when an account or delivery method goes
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.DeliveryMethod).WithMany().OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.PayBefore);
         builder.HasIndex(x => x.OrderDate);
         // A double click must not create two orders for one payment
@@ -32,6 +35,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.TrackingNumber).HasMaxLength(100);
         builder.Property(x => x.Subtotal).HasColumnType("decimal(18,2)");
         builder.Property(x => x.Discount).HasColumnType("decimal(18,2)");
+        builder.Property(x => x.ShippingPrice).HasColumnType("decimal(18,2)");
+        builder.Property(x => x.Currency).HasMaxLength(3);
         builder.Property(x => x.TaxAmount).HasColumnType("decimal(18,2)");
         builder.Property(x => x.TaxPercent).HasColumnType("decimal(5,2)");
         builder.Property(x => x.TaxName).HasMaxLength(20);

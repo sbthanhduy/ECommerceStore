@@ -81,9 +81,9 @@ public class ReviewsController(StoreContext context) : BaseApiController
     {
         if (User.Identity?.IsAuthenticated != true) return false;
 
-        var email = User.GetEmail();
+        var userId = UserId;
 
-        return await context.Orders.AnyAsync(x => x.BuyerEmail == email &&
+        return await context.Orders.AnyAsync(x => x.BuyerId == userId &&
             (x.Status == OrderStatus.PaymentReceived || x.Status == OrderStatus.Shipped ||
                 x.Status == OrderStatus.Delivered) &&
             x.OrderItems.Any(i => i.ItemOrdered.ProductId == productId));

@@ -121,10 +121,26 @@ public sealed class StoreFixture : IDisposable
             new SaleLimitService(db), new UnitOfWork(db));
     }
 
+    /// <summary>The account with this email address, created when there is none yet.</summary>
+    public string BuyerId(string email = Email)
+    {
+        using var db = Db();
+        var user = db.Users.SingleOrDefault(x => x.Email == email);
+
+        if (user == null)
+        {
+            user = new AppUser { UserName = email, Email = email };
+            db.Users.Add(user);
+            db.SaveChanges();
+        }
+
+        return user.Id;
+    }
+
     public async Task StartCheckout()
     {
         await using var db = Db();
-        await Payments(db).CreateOrUpdatePaymentIntent(CartId, Email);
+        await Payments(db).CreateOrUpdatePaymentIntent(CartId, BuyerId());
     }
 
     public async Task<ActionResult<OrderDto>> PlaceOrder(string email = Email, string country = "VN",
@@ -138,7 +154,8 @@ public sealed class StoreFixture : IDisposable
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Email, email)], "test"))
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.Email, email), new Claim(ClaimTypes.NameIdentifier, BuyerId(email))], "test"))
                 }
             }
         };

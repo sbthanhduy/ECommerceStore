@@ -86,9 +86,9 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
         return order;
     }
 
-    public async Task<Order?> CancelAsync(int orderId, string buyerEmail)
+    public async Task<Order?> CancelAsync(int orderId, string buyerId)
     {
-        var order = await unit.Repository<Order>().GetEntityWithSpec(new OrderSpecification(buyerEmail, orderId));
+        var order = await unit.Repository<Order>().GetEntityWithSpec(new OrderSpecification(buyerId, orderId));
         if (order == null) return null;
 
         switch (order.Status)
