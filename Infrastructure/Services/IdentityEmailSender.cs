@@ -1,11 +1,15 @@
 using Core.Entities;
 using Core.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Infrastructure.Services;
 
-/// <summary>Used by the built-in Identity endpoints, which already HTML encode what they pass in.</summary>
-public class IdentityEmailSender(IUnitOfWork unit, StoreEmails emails) : IEmailSender<AppUser>
+/// <summary>
+/// Used by the built-in Identity endpoints, which already HTML encode what they pass in. They keep one sender for
+/// all requests, so every email needs its own database connection.
+/// </summary>
+public class IdentityEmailSender(IServiceScopeFactory scopeFactory, StoreEmails emails) : IEmailSender<AppUser>
 {
     public Task SendConfirmationLinkAsync(AppUser user, string email, string confirmationLink) =>
         QueueAsync(new OutboxEmail
@@ -28,6 +32,9 @@ public class IdentityEmailSender(IUnitOfWork unit, StoreEmails emails) : IEmailS
 
     private async Task QueueAsync(OutboxEmail email)
     {
+        using var scope = scopeFactory.CreateScope();
+        var unit = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
         unit.Repository<OutboxEmail>().Add(email);
         await unit.Complete();
     }

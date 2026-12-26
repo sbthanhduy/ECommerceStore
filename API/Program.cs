@@ -74,6 +74,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(config =>
     var connString = builder.Configuration.GetConnectionString("Redis") 
         ?? throw new Exception("Cannot get redis connection string");
     var configuration = ConfigurationOptions.Parse(connString, true);
+    // Start without Redis and connect once it is back
+    configuration.AbortOnConnectFail = false;
     return ConnectionMultiplexer.Connect(configuration);
 });
 builder.Services.AddSingleton<ICartService, CartService>();
@@ -95,7 +97,7 @@ builder.Services.AddSingleton<StoreEmails>();
 builder.Services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
 builder.Services.AddScoped<EmailOutboxProcessor>();
 builder.Services.AddHostedService<EmailOutboxService>();
-builder.Services.AddScoped<IEmailSender<AppUser>, IdentityEmailSender>();
+builder.Services.AddSingleton<IEmailSender<AppUser>, IdentityEmailSender>();
 builder.Services.AddScoped<IOrderFulfilmentService, OrderFulfilmentService>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddScoped<ISaleLimitService, SaleLimitService>();

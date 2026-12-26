@@ -73,7 +73,7 @@ public class SearchIndexBackfillService(IServiceScopeFactory scopeFactory, IConn
         {
             await redis.GetDatabase().LockReleaseAsync(LockKey, server);
         }
-        catch (RedisException ex)
+        catch (Exception ex) when (ex is RedisException or TimeoutException)
         {
             logger.LogWarning(ex, "Search index lock not released, it expires by itself");
         }

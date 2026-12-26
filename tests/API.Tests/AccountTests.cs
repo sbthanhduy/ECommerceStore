@@ -30,7 +30,8 @@ public sealed partial class AccountTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var builder = WebApplication.CreateBuilder();
+        // Development also checks that no service outlives the database connection it uses
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
         builder.Services.AddControllers().AddApplicationPart(typeof(AccountController).Assembly);
         builder.Services.AddScoped(_ => _store.Db());
@@ -40,6 +41,7 @@ public sealed partial class AccountTests : IAsyncLifetime
         builder.Services.AddStoreRateLimits();
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         builder.Services.AddSingleton(StoreFixture.Emails);
+        builder.Services.AddSingleton<IEmailSender<AppUser>, IdentityEmailSender>();
         builder.Services.AddSingleton(Substitute.For<ICartService>());
         builder.Services.AddSingleton(Substitute.For<IPaymentService>());
         builder.Services.AddSingleton(Substitute.For<IOrderFulfilmentService>());
@@ -124,6 +126,19 @@ public sealed partial class AccountTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("account/reset-password", reset)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, await LogIn(Password));
         Assert.Equal(HttpStatusCode.OK, await LogIn(reset.newPassword));
+    }
+
+    [Fact]
+    public async Task Built_in_password_reset_queues_an_email_for_every_request()
+    {
+        await Register();
+        await Post("account/confirm-email",
+            new { userId = await LinkParameter("userId"), code = await LinkParameter("code") });
+
+        await Post("forgotPassword", new { email = StoreFixture.Email });
+        await Post("forgotPassword", new { email = StoreFixture.Email });
+
+        Assert.Equal(2, (await _store.Outbox()).Count(x => x.Subject == "Reset your password"));
     }
 
     [Fact]
