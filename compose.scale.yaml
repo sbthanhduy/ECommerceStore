@@ -2,6 +2,18 @@
 #   docker compose -f compose.yaml -f compose.scale.yaml up --build -d
 # Another number of copies: add --scale api=5
 services:
+  # The image in compose.yaml is retired. This one has its own volume, so your development data stays as it is.
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    volumes: !override
+      - sql-scale-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "localhost", "-U", "sa", "-P", "Password@1", "-Q", "SELECT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
   # Updates the database once, before the copies start
   migrate:
     extends:
@@ -9,7 +21,9 @@ services:
       service: api
     command: ["--migrate"]
     ports: !reset []
-    restart: on-failure:10
+    depends_on:
+      sql:
+        condition: service_healthy
 
   api:
     ports: !reset []
@@ -33,3 +47,6 @@ services:
     volumes:
       - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
     restart: unless-stopped
+
+volumes:
+  sql-scale-data:
