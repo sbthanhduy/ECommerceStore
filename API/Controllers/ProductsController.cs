@@ -13,7 +13,7 @@ namespace API.Controllers;
 public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
     IProductSearchIndex searchIndex, ILogger<ProductsController> logger) : BaseApiController
 {
-    [Cache(600)]
+    [Cache(30)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<Product>>> GetProducts(
         [FromQuery]ProductSpecParams specParams)
@@ -23,7 +23,7 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
         return await CreatePagedResult(unit.Repository<Product>(), spec, specParams.PageIndex, specParams.PageSize);
     }
 
-    [Cache(600)]
+    [Cache(30)]
     [HttpGet("{id:int}")] // api/products/2
     public async Task<ActionResult<Product>> GetProduct(int id)
     {
@@ -170,7 +170,7 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
     }
 
     private static bool IsOutdated(int? original, int wanted, int current) =>
-        original != null && original != current && wanted != current;
+        original != null && original != current && wanted != original && wanted != current;
 
     // Semantic search is an extra: an outage of the AI provider must not block catalogue changes
     private async Task UpdateSearchIndex(Func<Task> update, int productId)

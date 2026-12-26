@@ -15,7 +15,10 @@ public static class RateLimitPolicies
         return services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(Sensitive, context => PerMinute(context, 20));
+            // The app renews logins by itself. That can't be guessed, and many phones share one address.
+            options.AddPolicy(Sensitive, context => context.Request.Path.StartsWithSegments("/api/refresh")
+                ? RateLimitPartition.GetNoLimiter("refresh")
+                : PerMinute(context, 20));
             options.AddPolicy(Ai, context => PerMinute(context, 15));
         });
     }

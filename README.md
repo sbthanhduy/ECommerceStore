@@ -39,6 +39,8 @@ The matching Stripe publishable key goes in `client/src/environments`. In develo
 
 Emails are caught by Mailpit during development, read them on http://localhost:8025.
 
+Items are reserved when a customer places the order, and return to stock when it isn't paid within `Checkout:ReservationMinutes` (15 by default). So during a sale nobody can pay for an item that is already gone. The product pages are cached for 30 seconds and can show old stock for that long.
+
 Tax is set per country in the `Tax` section of `API/appsettings.json`. The shop only delivers to the countries listed there, currently Vietnam. Each rate has a start date, so a new rate can be added before it takes effect. `PricesIncludeTax` says whether product prices already contain the tax (`true`) or it is added at checkout (`false`).
 
 Run the tests with `dotnet test`. The Android app is described in [android/README.md](android/README.md).

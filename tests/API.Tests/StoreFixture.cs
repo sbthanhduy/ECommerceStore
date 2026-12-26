@@ -105,8 +105,8 @@ public sealed class StoreFixture : IDisposable
     public static StoreEmails Emails { get; } =
         new(Options.Create(new EmailSettings { ClientUrl = "https://shop.test/" }));
 
-    public OrderFulfilmentService Fulfilment(StoreContext db) => new(new UnitOfWork(db), Payments(db), Emails,
-        Substitute.For<IResponseCacheService>(), NullLogger<OrderFulfilmentService>.Instance);
+    public OrderFulfilmentService Fulfilment(StoreContext db) => new(new UnitOfWork(db), Payments(db),
+        new StockService(db), Emails, NullLogger<OrderFulfilmentService>.Instance);
 
     public async Task<List<OutboxEmail>> Outbox()
     {
@@ -131,7 +131,8 @@ public sealed class StoreFixture : IDisposable
         bool sendCard = true)
     {
         await using var db = Db();
-        var controller = new OrdersController(Carts, Payments(db), Fulfilment(db), new UnitOfWork(db))
+        var controller = new OrdersController(Carts, Payments(db), Fulfilment(db), new StockService(db),
+            new UnitOfWork(db), Options.Create(new CheckoutSettings()))
         {
             ControllerContext = new ControllerContext
             {
@@ -179,7 +180,7 @@ public sealed class StoreFixture : IDisposable
             .AddInMemoryCollection([new("StripeSettings:WhSecret", WebhookSecret)]).Build();
 
         return await new PaymentsController(Payments(db), Carts, new UnitOfWork(db), Emails,
-            Substitute.For<IResponseCacheService>(), NullLogger<PaymentsController>.Instance, config,
+            new StockService(db), NullLogger<PaymentsController>.Instance, config,
             Substitute.For<IHubContext<NotificationHub>>())
         {
             ControllerContext = new ControllerContext { HttpContext = http }

@@ -8,6 +8,10 @@ namespace API.RequestHelpers;
 [AttributeUsage(AttributeTargets.All)]
 public class CacheAttribute(int timeToLiveSeconds) : Attribute, IAsyncActionFilter
 {
+    // Shared by many keys, so visitors with made-up queries can't fill the memory with locks
+    private static readonly SemaphoreSlim[] Locks =
+        Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1)).ToArray();
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var cacheService = context.HttpContext.RequestServices
@@ -15,22 +19,44 @@ public class CacheAttribute(int timeToLiveSeconds) : Attribute, IAsyncActionFilt
 
         var cacheKey = GenerateCacheKeyFromRequest(context.HttpContext.Request);
 
+        if (await UseCachedResponse(context, cacheService, cacheKey)) return;
+
+        // When a popular page leaves the cache, one request fetches it again and the others wait for that,
+        // instead of all of them asking the database at once
+        var pageLock = Locks[(uint)cacheKey.GetHashCode() % Locks.Length];
+        await pageLock.WaitAsync(context.HttpContext.RequestAborted);
+
+        try
+        {
+            if (await UseCachedResponse(context, cacheService, cacheKey)) return;
+
+            await RunAndCache(next, cacheService, cacheKey);
+        }
+        finally
+        {
+            pageLock.Release();
+        }
+    }
+
+    private static async Task<bool> UseCachedResponse(ActionExecutingContext context,
+        IResponseCacheService cacheService, string cacheKey)
+    {
         var cachedResponse = await cacheService.GetCachedResponseAsync(cacheKey);
 
-        if (!string.IsNullOrEmpty(cachedResponse))
+        if (string.IsNullOrEmpty(cachedResponse)) return false;
+
+        context.Result = new ContentResult
         {
-            var contentResult = new ContentResult
-            {
-                Content = cachedResponse,
-                ContentType = "application/json",
-                StatusCode = 200
-            };
+            Content = cachedResponse,
+            ContentType = "application/json",
+            StatusCode = 200
+        };
 
-            context.Result = contentResult;
+        return true;
+    }
 
-            return;
-        }
-
+    private async Task RunAndCache(ActionExecutionDelegate next, IResponseCacheService cacheService, string cacheKey)
+    {
         var executedContext = await next();
 
         // "return product;" gives a plain ObjectResult, "return Ok(product);" an OkObjectResult

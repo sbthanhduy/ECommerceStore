@@ -14,7 +14,7 @@ using Stripe;
 namespace API.Controllers;
 
 public class PaymentsController(IPaymentService paymentService, ICartService cartService,
-    IUnitOfWork unit, StoreEmails emails, IResponseCacheService cacheService, ILogger<PaymentsController> logger, 
+    IUnitOfWork unit, StoreEmails emails, IStockService stock, ILogger<PaymentsController> logger,
     IConfiguration config, IHubContext<NotificationHub> hubContext) : BaseApiController
 {
     private readonly string _whSecret = config["StripeSettings:WhSecret"]!;
@@ -88,7 +88,6 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
         {
             order.Status = OrderStatus.PaymentReceived;
             order.PaymentSummary ??= await FindCard(intent);
-            await RemoveFromStock(order);
             unit.Repository<OutboxEmail>().Add(emails.OrderConfirmation(order));
         }
         else
@@ -97,9 +96,18 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
             logger.LogError("Order {OrderId} total does not match payment {PaymentIntentId}", order.Id, intent.Id);
         }
 
-        // Status, stock and email are saved together. If someone else changed the stock meanwhile this
-        // throws, nothing is saved, and Stripe's retry runs it again on fresh numbers.
-        await unit.Complete();
+        order.PayBefore = null;
+
+        if (order.StockReserved || order.Status != OrderStatus.PaymentReceived)
+        {
+            await unit.Complete();
+        }
+        else
+        {
+            // Ordered before stock was reserved at checkout
+            order.StockReserved = true;
+            await unit.Complete(() => stock.TakePaidAsync(order.OrderItems));
+        }
 
         await CleanUpAfterPayment(order, intent);
     }
@@ -132,23 +140,6 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
         }
     }
 
-    private async Task RemoveFromStock(Order order)
-    {
-        foreach (var item in order.OrderItems)
-        {
-            var product = await unit.Repository<Core.Entities.Product>().GetByIdAsync(item.ItemOrdered.ProductId);
-
-            if (product == null) continue;
-
-            product.ChangeStock(item.ItemOrdered.VariantId, -item.Quantity);
-
-            if (product.QuantityInStock < 0 || product.Variants.Exists(x => x.QuantityInStock < 0))
-            {
-                logger.LogWarning("Product {ProductId} is oversold after order {OrderId}", product.Id, order.Id);
-            }
-        }
-    }
-
     // The payment is already recorded, so a failure here must not make Stripe retry
     private async Task CleanUpAfterPayment(Order order, PaymentIntent intent)
     {
@@ -162,8 +153,6 @@ public class PaymentsController(IPaymentService paymentService, ICartService car
             {
                 await cartService.DeleteCartAsync(cartId);
             }
-
-            await cacheService.RemoveCacheByPattern("api/products");
         }
         catch (Exception ex)
         {

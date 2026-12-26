@@ -101,6 +101,20 @@ public sealed class ProductAdminTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Other_changes_can_be_saved_while_the_product_is_selling()
+    {
+        var form = Form("11");
+        form.Add(new StringContent("11"), "OriginalQuantityInStock"); // one was sold since, the admin didn't touch it
+
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await Send(HttpMethod.Put, "/api/products/1", "Admin", form)).StatusCode);
+
+        await using var db = _store.Db();
+        var product = await db.Products.SingleAsync(x => x.Id == 1);
+        Assert.Equal(("New name", 10), (product.Name, product.QuantityInStock));
+    }
+
+    [Fact]
     public async Task Variants_can_be_added_changed_and_removed()
     {
         async Task<HttpStatusCode> Save(params (string Name, string Value)[] variants)

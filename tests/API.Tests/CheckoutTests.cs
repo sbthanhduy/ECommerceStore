@@ -30,7 +30,7 @@ public sealed class CheckoutTests : IDisposable
         var order = await CheckOut(StoreFixture.Item(1, 2));
 
         Assert.Equal("Pending", order.Status);
-        Assert.Equal(10, await _store.Stock(1));
+        Assert.Equal(8, await _store.Stock(1)); // reserved
 
         Assert.IsType<OkResult>(await _store.SendWebhook(Succeeded));
         Assert.IsType<OkResult>(await _store.SendWebhook(Succeeded)); // Stripe repeats events

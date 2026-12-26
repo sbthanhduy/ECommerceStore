@@ -14,4 +14,7 @@ public interface IOrderFulfilmentService
 
     /// <summary>Cancels a customer's own order before it ships, and refunds it if it was paid.</summary>
     Task<Order?> CancelAsync(int orderId, string buyerEmail);
+
+    /// <summary>Cancels an order that wasn't paid in time. Does nothing if it was.</summary>
+    Task CancelExpiredAsync(int orderId);
 }

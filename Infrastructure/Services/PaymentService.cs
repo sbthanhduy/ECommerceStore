@@ -3,6 +3,7 @@ using Core.Entities.OrderAggregate;
 using Core.Exceptions;
 using Core.Interfaces;
 using Core.Pricing;
+using Core.Specifications;
 using Stripe;
 
 namespace Infrastructure.Services;
@@ -136,6 +137,8 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
         if (cart.Items.Exists(x => x.Quantity < 1))
             throw new BusinessRuleException("Item quantities must be at least 1");
 
+        var reserved = await GetReservedItemsAsync(cart);
+
         foreach (var group in cart.Items.GroupBy(x => (x.ProductId, x.VariantId)))
         {
             var product = await unit.Repository<Core.Entities.Product>().GetByIdAsync(group.Key.ProductId)
@@ -144,7 +147,8 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
 
             var variant = FindVariant(product, group.Key.VariantId);
             var name = variant == null ? product.Name : $"{product.Name} ({variant.Name})";
-            var stock = variant?.QuantityInStock ?? product.QuantityInStock;
+            var stock = (variant?.QuantityInStock ?? product.QuantityInStock) + reserved
+                .Where(x => (x.ItemOrdered.ProductId, x.ItemOrdered.VariantId) == group.Key).Sum(x => x.Quantity);
 
             if (group.Sum(x => (long)x.Quantity) > stock)
             {
@@ -161,6 +165,19 @@ public class PaymentService(IStripeClient stripeClient, ICartService cartService
                 item.PictureUrl = product.PictureUrl;
             }
         }
+    }
+
+    // After a declined card the items are still reserved for this customer, so they can try again
+    private async Task<List<OrderItem>> GetReservedItemsAsync(ShoppingCart cart)
+    {
+        if (string.IsNullOrEmpty(cart.PaymentIntentId)) return [];
+
+        var order = await unit.Repository<Order>()
+            .GetEntityWithSpec(new OrderSpecification(cart.PaymentIntentId, true));
+
+        return order is { StockReserved: true, Status: OrderStatus.Pending or OrderStatus.PaymentFailed }
+            ? order.OrderItems
+            : [];
     }
 
     private static ProductVariant? FindVariant(Core.Entities.Product product, int? variantId)

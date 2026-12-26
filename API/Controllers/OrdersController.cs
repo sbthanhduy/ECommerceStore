@@ -5,17 +5,21 @@ using Core.Entities.OrderAggregate;
 using Core.Interfaces;
 using Core.Pricing;
 using Core.Specifications;
+using Infrastructure.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace API.Controllers;
 
 [Authorize]
 public class OrdersController(ICartService cartService, IPaymentService paymentService,
-    IOrderFulfilmentService fulfilment, IUnitOfWork unit) : BaseApiController
+    IOrderFulfilmentService fulfilment, IStockService stock, IUnitOfWork unit,
+    IOptions<CheckoutSettings> settings) : BaseApiController
 {
     /// <summary>
-    /// Saves the order before the customer is charged. The Stripe webhook marks it as paid.
+    /// Saves the order and reserves its items before the customer is charged. The Stripe webhook marks it as paid.
+    /// If that doesn't happen in time, ExpiredOrdersService cancels the order.
     /// </summary>
     [HttpPost]
     public async Task<ActionResult<OrderDto>> CreateOrder(CreateOrderDto orderDto)
@@ -55,6 +59,8 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         if (pricedCart.Cart.PaymentIntentId != paymentIntentId)
             return BadRequest("Your payment session has ended, please check your orders before trying again");
 
+        var alreadyReserved = order is { StockReserved: true } ? order.OrderItems.ToList() : [];
+
         if (order == null)
         {
             order = new Order { BuyerEmail = email, PaymentIntentId = paymentIntentId };
@@ -78,12 +84,13 @@ public class OrdersController(ICartService cartService, IPaymentService paymentS
         order.TaxAmount = CartTotals.FromCents(pricedCart.Totals.Tax);
         order.TaxIncluded = pricedCart.Totals.TaxIncluded;
 
-        if (await unit.Complete())
-        {
-            return order.ToDto();
-        }
+        order.StockReserved = true;
+        // Not extended by another attempt, otherwise someone could keep items reserved forever
+        order.PayBefore ??= DateTime.UtcNow.AddMinutes(settings.Value.ReservationMinutes);
 
-        return BadRequest("Problem creating order");
+        await unit.Complete(() => stock.TakeAsync(order.OrderItems, insteadOf: alreadyReserved));
+
+        return order.ToDto();
     }
 
     [HttpGet]

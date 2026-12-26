@@ -21,6 +21,12 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         // Cancelling and shipping (or two refunds) at the same moment must not both succeed
         builder.Property(x => x.Status).IsConcurrencyToken();
         builder.Property(x => x.RefundedAmount).HasColumnType("decimal(18,2)").IsConcurrencyToken();
+        builder.Property(x => x.BuyerEmail).HasMaxLength(256);
+        builder.Property(x => x.PaymentIntentId).HasMaxLength(255);
+        builder.HasIndex(x => x.BuyerEmail);
+        builder.HasIndex(x => x.PayBefore);
+        // A double click must not create two orders for one payment
+        builder.HasIndex(x => x.PaymentIntentId).IsUnique().HasFilter("[PayBefore] IS NOT NULL");
         builder.Property(x => x.Carrier).HasMaxLength(50);
         builder.Property(x => x.TrackingNumber).HasMaxLength(100);
         builder.Property(x => x.Subtotal).HasColumnType("decimal(18,2)");

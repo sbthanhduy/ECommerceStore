@@ -25,20 +25,4 @@ public class Product : BaseEntity
         Price = Variants.Min(x => x.Price);
         QuantityInStock = Variants.Sum(x => x.QuantityInStock);
     }
-
-    public void ChangeStock(int? variantId, int change)
-    {
-        if (Variants.Count == 0 && variantId == null)
-        {
-            QuantityInStock += change;
-            return;
-        }
-
-        // The variant (or the product's variants) may have been changed by an admin since the order
-        var variant = Variants.Find(x => x.Id == variantId);
-        if (variant == null) return;
-
-        variant.QuantityInStock += change;
-        UpdateFromVariants();
-    }
 }

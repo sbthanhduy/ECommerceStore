@@ -172,7 +172,8 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("BuyerEmail")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("Carrier")
                         .HasMaxLength(50)
@@ -190,9 +191,13 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("PayBefore")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("PaymentIntentId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<decimal>("RefundedAmount")
                         .IsConcurrencyToken()
@@ -205,6 +210,9 @@ namespace Infrastructure.Migrations
                         .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("StockReserved")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(18,2)");
@@ -228,7 +236,15 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BuyerEmail");
+
                     b.HasIndex("DeliveryMethodId");
+
+                    b.HasIndex("PayBefore");
+
+                    b.HasIndex("PaymentIntentId")
+                        .IsUnique()
+                        .HasFilter("[PayBefore] IS NOT NULL");
 
                     b.ToTable("Orders");
                 });

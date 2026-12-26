@@ -31,7 +31,8 @@ public static class ProductMappingExtensions
         product.Price = productDto.Price;
         product.Type = productDto.Type;
         product.Brand = productDto.Brand;
-        product.QuantityInStock = productDto.QuantityInStock;
+        product.QuantityInStock = NewStock(
+            productDto.OriginalQuantityInStock, productDto.QuantityInStock, product.QuantityInStock);
         product.MapVariants(productDto.Variants);
     }
 
@@ -52,10 +53,13 @@ public static class ProductMappingExtensions
             variant.Size = dto.Size?.Trim() ?? "";
             variant.Colour = dto.Colour?.Trim() ?? "";
             variant.Price = dto.Price;
-            variant.QuantityInStock = dto.QuantityInStock;
+            variant.QuantityInStock = NewStock(
+                dto.OriginalQuantityInStock, dto.QuantityInStock, variant.QuantityInStock);
         }
 
         product.UpdateFromVariants();
     }
 
+    // When the admin only changed something else, items sold since the form was opened stay sold
+    private static int NewStock(int? original, int wanted, int current) => wanted == original ? current : wanted;
 }

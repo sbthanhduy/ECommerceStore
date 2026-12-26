@@ -22,6 +22,12 @@ public class Order : BaseEntity, IDtoConvertible
     public bool TaxIncluded { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public required string PaymentIntentId { get; set; }
+
+    /// <summary>The items were taken out of stock for this order, and not put back yet.</summary>
+    public bool StockReserved { get; set; }
+
+    /// <summary>After this the unpaid order is cancelled and its items go back in stock. Null once paid.</summary>
+    public DateTime? PayBefore { get; set; }
     public decimal RefundedAmount { get; set; }
     public string? Carrier { get; set; }
     public string? TrackingNumber { get; set; }

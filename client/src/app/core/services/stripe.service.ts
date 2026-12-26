@@ -4,7 +4,7 @@ import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { CartService } from './cart.service';
 import { Cart } from '../../shared/models/cart';
-import { firstValueFrom, map } from 'rxjs';
+import { firstValueFrom, tap } from 'rxjs';
 import { AccountService } from './account.service';
 import { TaxService } from './tax.service';
 
@@ -126,16 +126,10 @@ export class StripeService {
 
   createOrUpdatePaymentIntent() {
     const cart = this.cartService.cart();
-    const hasClientSecret = !!cart?.clientSecret;
     if (!cart) throw new Error('Problem with cart');
     return this.http.post<Cart>(this.baseUrl + 'payments/' + cart.id, {}).pipe(
-      map(async cart => {
-        if (!hasClientSecret) {
-          await firstValueFrom(this.cartService.setCart(cart));
-          return cart;
-        }
-        return cart;
-      })
+      // The server may have started a new payment, for example because the old one expired
+      tap(cart => this.cartService.cart.set(cart))
     )
   }
 

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using Core.Entities;
 using Core.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Data;
 
@@ -11,6 +12,21 @@ public class UnitOfWork(StoreContext context) : IUnitOfWork
     public async Task<bool> Complete()
     {
         return await context.SaveChangesAsync() > 0;
+    }
+
+    public async Task Complete(Func<Task> work)
+    {
+        await context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            await work();
+            // The changes are only accepted after the commit, so a repeated attempt saves them again
+            await context.SaveChangesAsync(acceptAllChangesOnSuccess: false);
+            await transaction.CommitAsync();
+        });
+
+        context.ChangeTracker.AcceptAllChanges();
     }
 
     public void Dispose()

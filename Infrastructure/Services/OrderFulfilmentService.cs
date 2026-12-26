@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Services;
 
-public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentService, StoreEmails emails,
-    IResponseCacheService cacheService, ILogger<OrderFulfilmentService> logger) : IOrderFulfilmentService
+public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentService, IStockService stock,
+    StoreEmails emails, ILogger<OrderFulfilmentService> logger) : IOrderFulfilmentService
 {
     public async Task<Order?> ShipAsync(int orderId, string carrier, string trackingNumber)
     {
@@ -69,23 +69,20 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
 
         order.RefundedAmount += refund;
 
-        var restocked = false;
-        if (refund == remaining)
-        {
-            order.Status = OrderStatus.Refunded;
-
-            // Stock was never taken for a mismatched payment
-            if (restock && !isMismatch)
-            {
-                await ChangeStockAsync(order, 1);
-                restocked = true;
-            }
-        }
-
         Queue(emails.OrderRefunded(order, refund));
 
-        await unit.Complete();
-        if (restocked) await ClearProductCacheAsync();
+        if (refund < remaining)
+        {
+            await unit.Complete();
+            return order;
+        }
+
+        order.Status = OrderStatus.Refunded;
+
+        // An order with a mismatched payment never left the warehouse
+        if (restock || isMismatch) await SaveAndReturnStockAsync(order);
+        else await unit.Complete();
+
         return order;
     }
 
@@ -97,11 +94,9 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
         switch (order.Status)
         {
             case OrderStatus.Pending or OrderStatus.PaymentFailed:
-                if (!await paymentService.CancelPayment(order.PaymentIntentId))
+                if (!await CancelUnpaidOrderAsync(order))
                     throw new BusinessRuleException("Your payment is being processed, please try again in a minute");
 
-                order.Status = OrderStatus.Cancelled;
-                await unit.Complete();
                 return order;
 
             case OrderStatus.PaymentReceived:
@@ -113,6 +108,31 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
         }
     }
 
+    public async Task CancelExpiredAsync(int orderId)
+    {
+        var order = await GetOrderAsync(orderId);
+
+        if (order is not { Status: OrderStatus.Pending or OrderStatus.PaymentFailed } ||
+            order.PayBefore == null || order.PayBefore > DateTime.UtcNow) return;
+
+        if (await CancelUnpaidOrderAsync(order)) return;
+
+        // Paid at the last moment. Stripe will tell us, and until then the items stay reserved.
+        order.PayBefore = DateTime.UtcNow.AddHours(1);
+        await unit.Complete();
+    }
+
+    // The payment is stopped at Stripe first, so nobody can still pay for items that are back in stock
+    private async Task<bool> CancelUnpaidOrderAsync(Order order)
+    {
+        if (!await paymentService.CancelPayment(order.PaymentIntentId)) return false;
+
+        order.Status = OrderStatus.Cancelled;
+        order.PayBefore = null;
+        await SaveAndReturnStockAsync(order);
+        return true;
+    }
+
     private async Task CancelPaidOrderAsync(Order order)
     {
         var refund = order.GetTotal() - order.RefundedAmount;
@@ -120,7 +140,6 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
         // Save the cancellation before refunding. Status is a concurrency token, so if the order
         // is being shipped at this moment one of the two fails, and no shipped order is refunded.
         order.Status = OrderStatus.Cancelled;
-        await ChangeStockAsync(order, 1);
         await unit.Complete();
 
         try
@@ -132,15 +151,13 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
         {
             logger.LogError(ex, "Refund failed, order {OrderId} is not cancelled", order.Id);
             order.Status = OrderStatus.PaymentReceived;
-            await ChangeStockAsync(order, -1);
             await unit.Complete();
             throw new BusinessRuleException("The refund failed, so your order was not cancelled. Please try again later");
         }
 
         order.RefundedAmount += refund;
         Queue(emails.OrderCancelled(order, refund));
-        await unit.Complete();
-        await ClearProductCacheAsync();
+        await SaveAndReturnStockAsync(order);
     }
 
     // Repeating a refund (double click, retry after a crash) gives the same key, and Stripe then
@@ -148,27 +165,16 @@ public class OrderFulfilmentService(IUnitOfWork unit, IPaymentService paymentSer
     private static string RefundKey(Order order, decimal amount) =>
         $"refund-{order.PaymentIntentId}-{CartTotals.ToCents(order.RefundedAmount)}-{CartTotals.ToCents(amount)}";
 
-    private async Task ChangeStockAsync(Order order, int direction)
+    private async Task SaveAndReturnStockAsync(Order order)
     {
-        foreach (var item in order.OrderItems)
+        if (!order.StockReserved)
         {
-            var product = await unit.Repository<Product>().GetByIdAsync(item.ItemOrdered.ProductId);
+            await unit.Complete();
+            return;
+        }
 
-            product?.ChangeStock(item.ItemOrdered.VariantId, direction * item.Quantity);
-        }
-    }
-
-    // The change is already saved; a cache problem only means old stock numbers for a few minutes
-    private async Task ClearProductCacheAsync()
-    {
-        try
-        {
-            await cacheService.RemoveCacheByPattern("api/products");
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Product cache not cleared");
-        }
+        order.StockReserved = false;
+        await unit.Complete(() => stock.ReturnAsync(order.OrderItems));
     }
 
     private void Queue(OutboxEmail email) => unit.Repository<OutboxEmail>().Add(email);
