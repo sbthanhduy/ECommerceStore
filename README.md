@@ -33,12 +33,17 @@ docker compose up --build
 
 The first start creates the database with example products and an admin account. Its email and password are under `AdminUser` in `API/appsettings.Development.json`.
 
-Browsing works without any keys. For payments and AI features, put your own in a file called `.env` next to `compose.yaml`. Git ignores it:
+Browsing works without any keys. For payments, AI features and picture uploads, put your own in a file called `.env` next to `compose.yaml`. Git ignores it:
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 OPENAI_API_KEY=sk-...
+
+# Only for uploading product pictures
+CLOUDINARY_CLOUD_NAME=...
+CLOUDINARY_API_KEY=...
+CLOUDINARY_API_SECRET=...
 ```
 
 Payments need two more things, see [Stripe](#stripe).
@@ -72,7 +77,7 @@ cd client/ssl
 mkcert localhost
 ```
 
-Don't commit the new certificate files.
+`npm start` needs these files. Git ignores them, so everyone has their own.
 
 Store your keys as user secrets, which keeps them out of git:
 
@@ -159,7 +164,7 @@ dotnet ef migrations add NameOfTheChange -p Infrastructure -s API
 | `ConnectionStrings__RedisVector` | Redis with search, for the AI search |
 | `StripeSettings__SecretKey`, `StripeSettings__WhSecret` | Stripe secret key and webhook key |
 | `OpenAi__Endpoint`, `OpenAi__ChatCompletionModelId`, `OpenAi__TextEmbeddingModelId`, `OpenAi__ChatCompletionApiKey`, `OpenAi__TextEmbeddingApiKey` | AI service. The API doesn't start without this section, see `appsettings.Development.json` for an example |
-| `CloudinarySettings__CloudName`, `CloudinarySettings__ApiKey`, `CloudinarySettings__ApiSecret` | Storage for uploaded product pictures |
+| `CloudinarySettings__CloudName`, `CloudinarySettings__ApiKey`, `CloudinarySettings__ApiSecret` | Storage for uploaded product pictures. Without them the shop works, but uploads fail |
 | `Email__SmtpHost`, `Email__SmtpPort`, `Email__Username`, `Email__Password`, `Email__From` | Mail server. No emails are sent without a host |
 | `Email__ClientUrl` | Public address of the shop, used for links in emails |
 | `AdminUser__Email`, `AdminUser__Password` | Admin account, created at the first start |

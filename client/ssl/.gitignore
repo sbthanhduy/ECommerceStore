@@ -1,0 +1,2 @@
+# Everyone makes their own certificate with mkcert, see the main README
+*.pem

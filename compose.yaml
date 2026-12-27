@@ -30,6 +30,9 @@
       - StripeSettings__WhSecret=${STRIPE_WEBHOOK_SECRET:-}
       - OpenAi__ChatCompletionApiKey=${OPENAI_API_KEY:-REPLACE_ME}
       - OpenAi__TextEmbeddingApiKey=${OPENAI_API_KEY:-REPLACE_ME}
+      - CloudinarySettings__CloudName=${CLOUDINARY_CLOUD_NAME:-}
+      - CloudinarySettings__ApiKey=${CLOUDINARY_API_KEY:-}
+      - CloudinarySettings__ApiSecret=${CLOUDINARY_API_SECRET:-}
   sql:
     image: mcr.microsoft.com/azure-sql-edge
     environment:
