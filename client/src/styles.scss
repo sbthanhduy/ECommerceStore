@@ -39,6 +39,10 @@ $customTheme: mat.define-theme();
     @apply mx-auto max-w-screen-2xl
 }
 
+.picture-dialog {
+    @include mat.dialog-overrides((container-shape: 0));
+}
+
 .text-primary {
     color: #7d00fa;
 }

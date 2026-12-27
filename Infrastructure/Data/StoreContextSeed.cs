@@ -23,6 +23,8 @@ public class StoreContextSeed
 
             if (products == null) return;
 
+            products.ForEach(x => x.Media = [new ProductMedia { Url = x.PictureUrl }]);
+
             context.Products.AddRange(products);
 
             await context.SaveChangesAsync();

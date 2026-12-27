@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Core.Entities;
 using Infrastructure.Data;
 using Xunit;
 
@@ -30,8 +31,8 @@ public sealed class MigrationTests
         Assert.False(db.Database.HasPendingModelChanges());
     }
 
-    [SqlServerFact]
-    public async Task Existing_orders_get_their_delivery_price_currency_and_account()
+    /// <summary>Fills the database of an older version of the shop, updates it, and checks the result.</summary>
+    private static async Task Update(string olderVersion, string sql, Func<StoreContext, Task> check)
     {
         var connection = new SqlConnectionStringBuilder(SqlServerFactAttribute.Server)
         {
@@ -42,39 +43,70 @@ public sealed class MigrationTests
 
         try
         {
-            await db.GetService<IMigrator>().MigrateAsync("ListIndexes");
-            await db.Database.ExecuteSqlRawAsync("""
-                INSERT INTO AspNetUsers (Id, UserName, NormalizedUserName, Email, NormalizedEmail, EmailConfirmed,
-                    PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
-                VALUES ('anna', 'Anna@test.com', 'ANNA@TEST.COM', 'Anna@test.com', 'ANNA@TEST.COM', 1, 0, 0, 1, 0);
-
-                INSERT INTO DeliveryMethods (ShortName, DeliveryTime, Description, Price)
-                VALUES ('UPS', '1 day', 'Fast', 5.99), ('Post', '5 days', 'Slow', 2);
-
-                INSERT INTO Orders (BuyerEmail, OrderDate, DeliveryMethodId, Subtotal, Discount, Status, PaymentIntentId,
-                    RefundedAmount, StockReserved, TaxAmount, TaxIncluded, TaxPercent, ShippingAddress_Name,
-                    ShippingAddress_Line1, ShippingAddress_City, ShippingAddress_State, ShippingAddress_PostalCode,
-                    ShippingAddress_Country)
-                SELECT x.Email, '2026-12-01', d.Id, 20, 0, 'Delivered', x.Email, 0, 1, 0, 1, 8, 'n', 'l', 'c', 's', 'p', 'VN'
-                FROM (VALUES ('anna@test.com', 'UPS'), ('gone@test.com', 'Post')) x (Email, Method)
-                JOIN DeliveryMethods d ON d.ShortName = x.Method;
-                """);
-
+            await db.GetService<IMigrator>().MigrateAsync(olderVersion);
+            await db.Database.ExecuteSqlRawAsync(sql);
             await db.Database.MigrateAsync();
-
-            var orders = await db.Orders.OrderBy(x => x.BuyerEmail)
-                .Select(x => new { x.BuyerId, x.ShippingPrice, x.Currency }).ToListAsync();
-            Assert.Equal([
-                new { BuyerId = (string?)"anna", ShippingPrice = 5.99m, Currency = "USD" },
-                new { BuyerId = (string?)null, ShippingPrice = 2m, Currency = "USD" }
-            ], orders);
-
-            await Assert.ThrowsAsync<SqlException>(() => db.DeliveryMethods.ExecuteDeleteAsync());
-            Assert.Equal(2, await db.Orders.CountAsync());
+            await check(db);
         }
         finally
         {
             await db.Database.EnsureDeletedAsync();
         }
     }
+
+    [SqlServerFact]
+    public Task Existing_products_keep_their_picture() => Update("OrderRecords", """
+        INSERT INTO Products (Name, Description, Price, PictureUrl, PicturePublicId, Type, Brand, QuantityInStock)
+        VALUES ('Boots', 'd', 1, 'https://res.cloudinary.com/x/image/upload/v1/boots.png', 'boots', 't', 'b', 1),
+               ('Hat', 'd', 1, '/images/products/hat.png', '', 't', 'b', 1);
+        """, async db =>
+    {
+        var media = await db.ProductMedia.OrderBy(x => x.ProductId)
+            .Select(x => new { x.Kind, x.Url, x.PublicId, x.DeleteAfter, Used = x.ProductId != null }).ToListAsync();
+        Assert.Equal([
+            new
+            {
+                Kind = MediaKind.Picture, Url = "https://res.cloudinary.com/x/image/upload/v1/boots.png",
+                PublicId = "boots", DeleteAfter = (DateTime?)null, Used = true
+            },
+            new
+            {
+                Kind = MediaKind.Picture, Url = "/images/products/hat.png", PublicId = "",
+                DeleteAfter = (DateTime?)null, Used = true
+            }
+        ], media);
+
+        // Without its product a file is on its own, instead of blocking the deletion
+        await db.Products.ExecuteDeleteAsync();
+        Assert.Equal(2, await db.ProductMedia.CountAsync(x => x.ProductId == null));
+    });
+
+    [SqlServerFact]
+    public Task Existing_orders_get_their_delivery_price_currency_and_account() => Update("ListIndexes", """
+        INSERT INTO AspNetUsers (Id, UserName, NormalizedUserName, Email, NormalizedEmail, EmailConfirmed,
+            PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
+        VALUES ('anna', 'Anna@test.com', 'ANNA@TEST.COM', 'Anna@test.com', 'ANNA@TEST.COM', 1, 0, 0, 1, 0);
+
+        INSERT INTO DeliveryMethods (ShortName, DeliveryTime, Description, Price)
+        VALUES ('UPS', '1 day', 'Fast', 5.99), ('Post', '5 days', 'Slow', 2);
+
+        INSERT INTO Orders (BuyerEmail, OrderDate, DeliveryMethodId, Subtotal, Discount, Status, PaymentIntentId,
+            RefundedAmount, StockReserved, TaxAmount, TaxIncluded, TaxPercent, ShippingAddress_Name,
+            ShippingAddress_Line1, ShippingAddress_City, ShippingAddress_State, ShippingAddress_PostalCode,
+            ShippingAddress_Country)
+        SELECT x.Email, '2026-12-01', d.Id, 20, 0, 'Delivered', x.Email, 0, 1, 0, 1, 8, 'n', 'l', 'c', 's', 'p', 'VN'
+        FROM (VALUES ('anna@test.com', 'UPS'), ('gone@test.com', 'Post')) x (Email, Method)
+        JOIN DeliveryMethods d ON d.ShortName = x.Method;
+        """, async db =>
+    {
+        var orders = await db.Orders.OrderBy(x => x.BuyerEmail)
+            .Select(x => new { x.BuyerId, x.ShippingPrice, x.Currency }).ToListAsync();
+        Assert.Equal([
+            new { BuyerId = (string?)"anna", ShippingPrice = 5.99m, Currency = "USD" },
+            new { BuyerId = (string?)null, ShippingPrice = 2m, Currency = "USD" }
+        ], orders);
+
+        await Assert.ThrowsAsync<SqlException>(() => db.DeliveryMethods.ExecuteDeleteAsync());
+        Assert.Equal(2, await db.Orders.CountAsync());
+    });
 }

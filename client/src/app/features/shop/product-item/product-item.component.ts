@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
-import { currentPrice, Product } from '../../../shared/models/product';
+import { currentPrice, hasPriceRange, Product } from '../../../shared/models/product';
 import { MatCard, MatCardActions, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { CurrencyPipe } from '@angular/common';
@@ -32,7 +32,7 @@ export class ProductItemComponent {
   }
 
   get hasPriceRange() {
-    return this.product?.variants.some(x => currentPrice(this.product!, x) !== this.price);
+    return !!this.product && hasPriceRange(this.product);
   }
 
   cartService = inject(CartService);

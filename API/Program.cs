@@ -109,6 +109,7 @@ builder.Services.AddSingleton<IStripeClient>(
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<ICouponService, CouponService>();
 builder.Services.AddScoped<IPhotoService, PhotoService>();
+builder.Services.AddHostedService<UnusedMediaService>();
 builder.Services.AddStoreNotifications(builder.Configuration.GetConnectionString("Redis")
     ?? throw new InvalidOperationException("Cannot get redis connection string"));
 builder.Services.AddClientFileCompression();

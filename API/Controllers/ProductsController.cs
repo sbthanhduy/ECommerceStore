@@ -1,7 +1,6 @@
 ﻿using API.DTOs;
 using API.Extensions;
 using API.RequestHelpers;
-using CloudinaryDotNet.Actions;
 using Core.Entities;
 using Core.Interfaces;
 using Core.Specifications;
@@ -10,8 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers;
 
-public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
-    IProductSearchIndex searchIndex, ILogger<ProductsController> logger) : BaseApiController
+public class ProductsController(IUnitOfWork unit, IProductSearchIndex searchIndex,
+    ILogger<ProductsController> logger) : BaseApiController
 {
     [Cache(30)]
     [HttpGet]
@@ -28,13 +27,29 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
 
     [Cache(30)]
     [HttpGet("{id:int}")] // api/products/2
-    public async Task<ActionResult<ProductViewDto>> GetProduct(int id)
+    public async Task<ActionResult<ProductDetailsDto>> GetProduct(int id)
     {
         var product = await unit.Repository<Product>().GetByIdAsync(id);
 
         if (product == null) return NotFound();
 
-        return product.ToViewDto(DateTime.UtcNow);
+        var media = await unit.Repository<ProductMedia>().ListAsync(new ProductMediaSpecification(id));
+
+        return product.ToDetailsDto(media, DateTime.UtcNow);
+    }
+
+    [Cache(30)]
+    [HttpGet("{id:int}/similar")]
+    public async Task<ActionResult<IReadOnlyList<ProductViewDto>>> GetSimilarProducts(int id)
+    {
+        var product = await unit.Repository<Product>().GetByIdAsync(id);
+
+        if (product == null) return NotFound();
+
+        var similar = await unit.Repository<Product>().ListAsync(new SimilarProductsSpecification(product, 4));
+        var now = DateTime.UtcNow;
+
+        return Ok(similar.Select(x => x.ToViewDto(now)).ToList());
     }
 
     [InvalidateCache("api/products")]
@@ -44,12 +59,9 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
     {
         if (FindVariantProblem(productDto) is { } problem) return BadRequest(problem);
 
-        if (productDto.Picture is not { Length: > 0 }) return BadRequest("A product picture is required");
+        var product = productDto.ToEntity();
 
-        ImageUploadResult imageUploadResult = await photoService.AddPhotoAsync(productDto.Picture);
-        if (imageUploadResult.Error != null) return BadRequest("The picture could not be uploaded");
-
-        var product = productDto.ToEntity(imageUploadResult.SecureUrl.ToString(), imageUploadResult.PublicId);
+        if (await SetMedia(product, productDto.Media ?? []) is { } mediaProblem) return BadRequest(mediaProblem);
 
         unit.Repository<Product>().Add(product);
 
@@ -90,25 +102,13 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
         if (hasSale && product.HasSalePriceAboveRegular)
             return BadRequest("The price must stay higher than the sale price, please change the sale first");
 
-        string? replacedPictureId = null;
+        if (productDto.Media != null && await SetMedia(product, productDto.Media) is { } mediaProblem)
+            return BadRequest(mediaProblem);
 
-        // Without a new picture the product keeps its current one
-        if (productDto.Picture is { Length: > 0 })
-        {
-            ImageUploadResult imageUploadResult = await photoService.AddPhotoAsync(productDto.Picture);
-            if (imageUploadResult.Error != null) return BadRequest("The picture could not be uploaded");
-
-            replacedPictureId = product.PicturePublicId;
-            product.PictureUrl = imageUploadResult.SecureUrl.ToString();
-            product.PicturePublicId = imageUploadResult.PublicId;
-        }
-        
         unit.Repository<Product>().Update(product);
 
         if (await unit.Complete())
         {
-            if (!string.IsNullOrEmpty(replacedPictureId)) await photoService.DeletePhotoAsync(replacedPictureId);
-
             await UpdateSearchIndex(() => searchIndex.IndexAsync(product), product.Id);
 
             return NoContent();
@@ -126,15 +126,13 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
 
         if (product == null) return NotFound();
 
+        foreach (var media in await unit.Repository<ProductMedia>().ListAsync(new ProductMediaSpecification(id)))
+            media.Release(DateTime.UtcNow);
+
         unit.Repository<Product>().Remove(product);
         
         if (await unit.Complete())
         {
-            if (!string.IsNullOrEmpty(product.PicturePublicId))
-            {
-                await photoService.DeletePhotoAsync(product.PicturePublicId);
-            }
-
             await UpdateSearchIndex(() => searchIndex.RemoveAsync(id), id);
 
             return NoContent();
@@ -159,6 +157,24 @@ public class ProductsController(IUnitOfWork unit, IPhotoService photoService,
         var spec = new TypeListSpecification();
 
         return Ok(await unit.Repository<Product>().ListAsync(spec));
+    }
+
+    // Returns what is wrong with the chosen media, or null when the product has them now
+    private async Task<string?> SetMedia(Product product, List<ProductMediaDto> chosen)
+    {
+        var now = DateTime.UtcNow;
+        var media = await unit.Repository<ProductMedia>()
+            .ListAsync(new ProductMediaSpecification(product.Id, chosen.ConvertAll(x => x.Id), now));
+
+        if (chosen.Exists(x => media.All(m => m.Id != x.Id)))
+            return "A picture or video was removed in the meantime. Please delete it here and add it again";
+
+        if (!media.Any(m => m.Kind == MediaKind.Picture && chosen.Exists(x => x.Id == m.Id)))
+            return "A product needs at least one picture";
+
+        product.MapMedia(chosen, media, now);
+
+        return null;
     }
 
     private static string? FindVariantProblem(ProductDto productDto)

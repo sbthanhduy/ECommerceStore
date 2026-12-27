@@ -1,5 +1,6 @@
 ﻿using API.DTOs;
 using Core.Entities;
+using Infrastructure.Helpers;
 
 namespace API.Extensions;
 
@@ -16,6 +17,38 @@ public static class ProductMappingExtensions
                 onSale ? x.SalePrice : null, x.QuantityInStock)).ToList());
     }
 
+    public static ProductDetailsDto ToDetailsDto(this Product product, IEnumerable<ProductMedia> media,
+        DateTime utcNow)
+    {
+        var colours = product.Variants.Select(x => x.Colour).ToHashSet();
+
+        // When a colour was removed from the product, its pictures are for all colours
+        return new ProductDetailsDto(product.ToViewDto(utcNow), media.Select(x =>
+            x.ToViewDto() with { Colour = colours.Contains(x.Colour) ? x.Colour : "" }).ToList());
+    }
+
+    public static ProductMediaViewDto ToViewDto(this ProductMedia media)
+    {
+        var (picture, thumbnail, large) = media.Kind switch
+        {
+            MediaKind.Picture => (CloudinaryUrls.Picture(media.Url, 1200), CloudinaryUrls.Picture(media.Url, 200),
+                CloudinaryUrls.Picture(media.Url, 2000)),
+            MediaKind.Video => (CloudinaryUrls.Still(media.Url, 1200), CloudinaryUrls.Still(media.Url, 200),
+                CloudinaryUrls.Still(media.Url, 1200)),
+            _ => (YouTubeUrl.Still(media.PublicId), YouTubeUrl.Still(media.PublicId), YouTubeUrl.Still(media.PublicId))
+        };
+
+        var video = media.Kind switch
+        {
+            MediaKind.Picture => null,
+            MediaKind.Video => CloudinaryUrls.Video(media.Url),
+            _ => media.Url
+        };
+
+        return new ProductMediaViewDto(media.Id, media.Kind.ToString(), picture, thumbnail, large, video,
+            media.Seconds, media.Caption, media.Colour);
+    }
+
     public static SaleDto ToSaleDto(this Product product, DateTime utcNow)
     {
         var status = product.SalePrice == null ? "None"
@@ -28,15 +61,15 @@ public static class ProductMappingExtensions
             product.Variants.Select(x => new SaleVariantDto(x.Id, x.Name, x.Price, x.SalePrice)).ToList());
     }
 
-    public static Product ToEntity(this ProductDto productDto, string pictureUrl ="", string  picturePublicId ="")
+    public static Product ToEntity(this ProductDto productDto)
     {
         var product = new Product()
         {
             Name = productDto.Name,
             Description = productDto.Description,
             Price = productDto.Price,
-            PictureUrl = pictureUrl,
-            PicturePublicId = picturePublicId,
+            PictureUrl = "", // see MapMedia
+            PicturePublicId = "",
             Type = productDto.Type,
             Brand = productDto.Brand,
             QuantityInStock = productDto.QuantityInStock
@@ -57,6 +90,36 @@ public static class ProductMappingExtensions
         product.QuantityInStock = NewStock(
             productDto.OriginalQuantityInStock, productDto.QuantityInStock, product.QuantityInStock);
         product.MapVariants(productDto.Variants);
+    }
+
+    /// <summary>
+    /// Gives the product the chosen media in that order, and takes away its others.
+    /// </summary>
+    /// <param name="media">The current media of the product, and the new ones. Needs one chosen picture.</param>
+    public static void MapMedia(this Product product, List<ProductMediaDto> chosen, IReadOnlyList<ProductMedia> media,
+        DateTime utcNow)
+    {
+        foreach (var item in media)
+        {
+            var position = chosen.FindIndex(x => x.Id == item.Id);
+
+            if (position < 0)
+            {
+                item.Release(utcNow);
+                continue;
+            }
+
+            if (item.ProductId == null) product.Media.Add(item);
+
+            item.Position = position;
+            item.Caption = chosen[position].Caption?.Trim() ?? "";
+            item.Colour = chosen[position].Colour?.Trim() ?? "";
+            item.DeleteAfter = null;
+        }
+
+        var main = media.Where(x => x is { Kind: MediaKind.Picture, DeleteAfter: null }).MinBy(x => x.Position)!;
+        product.PictureUrl = CloudinaryUrls.Picture(main.Url, 600);
+        product.PicturePublicId = main.PublicId;
     }
 
     private static void MapVariants(this Product product, List<ProductVariantDto> variantDtos)

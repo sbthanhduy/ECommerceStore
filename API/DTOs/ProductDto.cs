@@ -13,9 +13,6 @@ public class ProductDto
     [Range(0.01, double.MaxValue, ErrorMessage = "Price must be greater than 0")]
     public decimal Price { get; set; }
 
-    // Required when creating a product, optional when updating one
-    public IFormFile? Picture { get; set; }
-
     [Required, MaxLength(100)]
     public string Type { get; set; } = string.Empty;
 
@@ -30,4 +27,8 @@ public class ProductDto
 
     // With variants, the price and stock above are ignored and calculated from these
     public List<ProductVariantDto> Variants { get; set; } = [];
+
+    // In the order customers see them. When updating a product, leaving this out keeps them as they are.
+    [MaxLength(30, ErrorMessage = "A product can have 30 pictures and videos at most")]
+    public List<ProductMediaDto>? Media { get; set; }
 }

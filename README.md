@@ -2,9 +2,9 @@
 
 An online shop with a .NET 10 API, an Angular 22 website and a native Android app.
 
-**Customers** can search and filter products, choose sizes and colours, use voucher codes, pay with Stripe, follow and cancel orders, write reviews and keep a wishlist. An AI search finds products by meaning instead of exact words.
+**Customers** can search and filter products, look at pictures and videos, choose sizes and colours, use voucher codes, pay with Stripe, follow and cancel orders, write reviews and keep a wishlist. An AI search finds products by meaning instead of exact words.
 
-**Admins** can manage products, stock and sales, ship orders, and refund all or part of a payment.
+**Admins** can manage products, their pictures and videos, stock and sales, ship orders, and refund all or part of a payment.
 
 | Folder | Content |
 | --- | --- |
@@ -33,14 +33,14 @@ docker compose up --build
 
 The first start creates the database with example products and an admin account. Its email and password are under `AdminUser` in `API/appsettings.Development.json`.
 
-Browsing works without any keys. For payments, AI features and picture uploads, put your own in a file called `.env` next to `compose.yaml`. Git ignores it:
+Browsing works without any keys. For payments, AI features and uploads, put your own in a file called `.env` next to `compose.yaml`. Git ignores it:
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 OPENAI_API_KEY=sk-...
 
-# Only for uploading product pictures
+# Only for uploading product pictures and videos
 CLOUDINARY_CLOUD_NAME=...
 CLOUDINARY_API_KEY=...
 CLOUDINARY_API_SECRET=...
@@ -88,7 +88,7 @@ dotnet user-secrets set "StripeSettings:WhSecret" "whsec_..."
 dotnet user-secrets set "OpenAi:ChatCompletionApiKey" "sk-..."
 dotnet user-secrets set "OpenAi:TextEmbeddingApiKey" "sk-..."
 
-# Only for uploading product pictures
+# Only for uploading product pictures and videos
 dotnet user-secrets set "CloudinarySettings:CloudName" "..."
 dotnet user-secrets set "CloudinarySettings:ApiKey" "..."
 dotnet user-secrets set "CloudinarySettings:ApiSecret" "..."
@@ -147,6 +147,8 @@ dotnet ef migrations add NameOfTheChange -p Infrastructure -s API
 
 ## How the shop works
 
+**Pictures and videos:** admins add them in the product form: JPG, PNG or WebP pictures up to 10 MB, MP4 videos up to 40 MB, or links to YouTube videos. Each one can have a description and be shown for one colour only. The first picture is also used in the shop, the cart and orders. Cloudinary stores the files, makes the size that each screen needs, and prepares a new video in the background, so it may not play for the first few minutes. Files that are no longer used are deleted there after a day, except pictures that are part of an order. The limits are in `Infrastructure/Helpers/MediaFile.cs`.
+
 **Stock:** items are reserved when the customer places the order, and return to stock when it isn't paid within `Checkout:ReservationMinutes` (15 by default). So during a sale nobody can pay for an item that is already gone. The product pages are cached for 30 seconds and can show old stock for that long.
 
 **Sales:** admins put a product on sale with the tag button in the admin catalogue or with "Manage sale" on the product page: a sale price per size or colour, a start and end time, and optionally a limit per customer. The Sales tab lists all sales. Prices change by themselves at the start and end, on the product pages up to 30 seconds later. The limit counts everything a logged-in customer ordered since the sale started, except cancelled and refunded orders.
@@ -164,7 +166,7 @@ dotnet ef migrations add NameOfTheChange -p Infrastructure -s API
 | `ConnectionStrings__RedisVector` | Redis with search, for the AI search |
 | `StripeSettings__SecretKey`, `StripeSettings__WhSecret` | Stripe secret key and webhook key |
 | `OpenAi__Endpoint`, `OpenAi__ChatCompletionModelId`, `OpenAi__TextEmbeddingModelId`, `OpenAi__ChatCompletionApiKey`, `OpenAi__TextEmbeddingApiKey` | AI service. The API doesn't start without this section, see `appsettings.Development.json` for an example |
-| `CloudinarySettings__CloudName`, `CloudinarySettings__ApiKey`, `CloudinarySettings__ApiSecret` | Storage for uploaded product pictures. Without them the shop works, but uploads fail |
+| `CloudinarySettings__CloudName`, `CloudinarySettings__ApiKey`, `CloudinarySettings__ApiSecret` | Storage for uploaded product pictures and videos. Without them the shop works, but uploads fail |
 | `Email__SmtpHost`, `Email__SmtpPort`, `Email__Username`, `Email__Password`, `Email__From` | Mail server. No emails are sent without a host |
 | `Email__ClientUrl` | Public address of the shop, used for links in emails |
 | `AdminUser__Email`, `AdminUser__Password` | Admin account, created at the first start |
@@ -185,7 +187,7 @@ This runs three copies of the API behind an nginx load balancer on http://localh
 
 - Run `dotnet API.dll --migrate` once before every new version. It updates the database and stops. Set `Database__MigrateOnStart=false` on the copies, so they don't all try it at the same time.
 - All copies need the same database and Redis. Carts, cached pages and live notifications are shared through Redis.
-- The load balancer must allow WebSockets. Customers don't have to stay on the same copy.
+- The load balancer must allow WebSockets, and requests of 45 MB for video uploads. Customers don't have to stay on the same copy.
 - Set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, and make sure the copies can only be reached through the load balancer.
 - Every copy counts rate limits on its own. `RateLimits__SensitivePerMinute` (20, for logins and vouchers) and `RateLimits__AiPerMinute` (15) are per visitor address. Mobile customers often share one, so consider a higher limit for logins during a big sale. An account is locked for a few minutes after several wrong passwords anyway.
 - If you create the SQL Server database by hand, switch on `READ_COMMITTED_SNAPSHOT`. Otherwise product pages wait for orders that are being saved. It is already on when the app creates the database, and by default in Azure SQL.

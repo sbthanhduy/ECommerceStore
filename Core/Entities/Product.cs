@@ -10,6 +10,8 @@ public class Product : BaseEntity, IDtoConvertible
 
     /// <summary>For a product with variants this is the lowest variant price ("from").</summary>
     public decimal Price { get; set; }
+
+    /// <summary>A small version of the first picture in <see cref="Media"/>, for lists, the cart and orders.</summary>
     public required string PictureUrl { get; set; }
     public required string PicturePublicId  { get; set; }
     public required string Type { get; set; }
@@ -19,6 +21,9 @@ public class Product : BaseEntity, IDtoConvertible
     public int QuantityInStock { get; set; }
 
     public List<ProductVariant> Variants { get; set; } = [];
+
+    /// <summary>Not loaded with the product, see ProductMediaSpecification.</summary>
+    public List<ProductMedia> Media { get; set; } = [];
 
     /// <summary>
     /// Price between SaleStartsAt and SaleEndsAt. For a product with variants this is the lowest price during

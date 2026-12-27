@@ -1,0 +1,88 @@
+<section aria-label="Pictures and videos">
+    <div class="relative overflow-hidden md:rounded-[14px] bg-white">
+        <div #strip tabindex="0" (scroll)="onScroll()"
+            class="strip flex overflow-x-auto snap-x snap-mandatory motion-safe:scroll-smooth">
+            @for (item of shown(); track item.id; let i = $index) {
+                <div class="relative flex-none w-full aspect-square snap-start" [class.bg-ink]="item.kind !== 'Picture'">
+                    @if (item.id === playing()) {
+                        @if (failed()) {
+                            <p class="grid h-full place-items-center p-6 text-white text-center">
+                                This video can't be played at the moment
+                            </p>
+                        } @else if (item.kind === 'YouTube') {
+                            <iframe class="w-full h-full" [src]="player(item)" [title]="item.caption || productName()"
+                                allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                                referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                        } @else {
+                            <video class="w-full h-full" controls autoplay playsinline [src]="item.videoUrl"
+                                [poster]="item.pictureUrl" (error)="failed.set(true)"></video>
+                        }
+                    } @else {
+                        <img class="w-full h-full" [src]="item.pictureUrl"
+                            [class]="item.kind === 'Picture' ? 'object-cover md:cursor-zoom-in' : 'object-contain'"
+                            [attr.srcset]="item.pictureUrl + ' 1200w, ' + item.largeUrl + ' 2000w'"
+                            sizes="(min-width: 1024px) 740px, (min-width: 768px) 50vw, 100vw"
+                            [alt]="item.caption || productName()" [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                            (click)="item.kind === 'Picture' ? enlarge() : play(item)">
+                        @if (item.kind !== 'Picture') {
+                            <button type="button" (click)="play(item)"
+                                [attr.aria-label]="'Play the video: ' + (item.caption || productName())"
+                                class="absolute inset-0 m-auto grid place-items-center w-20 h-20 rounded-full bg-white">
+                                <mat-icon class="w-10 h-10 text-[40px]">play_arrow</mat-icon>
+                            </button>
+                        }
+                    }
+                </div>
+            }
+        </div>
+
+        @if (current(); as item) {
+            <!-- A video has its own controls in this place -->
+            @if (item.id !== playing()) {
+                <div class="absolute inset-x-3 bottom-3 md:inset-x-4 md:bottom-4 flex items-end justify-between gap-3 pointer-events-none">
+                    <p class="px-3.5 py-2 rounded-lg bg-white font-medium max-md:text-[15px]" [class.invisible]="!item.caption">
+                        {{item.caption}}
+                    </p>
+                    @if (shown().length > 1) {
+                        <span class="flex-none md:hidden px-2.5 py-1.5 rounded-lg bg-ink text-white text-sm font-medium">
+                            {{index() + 1}} / {{shown().length}}
+                        </span>
+                        <div class="flex-none flex gap-2 max-md:hidden pointer-events-auto">
+                            <button type="button" class="tool" aria-label="Previous" (click)="show(index() - 1)">
+                                <mat-icon>chevron_left</mat-icon>
+                            </button>
+                            <button type="button" class="tool" aria-label="Next" (click)="show(index() + 1)">
+                                <mat-icon>chevron_right</mat-icon>
+                            </button>
+                        </div>
+                    }
+                </div>
+                @if (item.kind === 'Picture') {
+                    <button type="button" class="tool absolute right-3 top-3 md:right-4 md:top-4"
+                        aria-label="Show the picture larger" (click)="enlarge()">
+                        <mat-icon>open_in_full</mat-icon>
+                    </button>
+                }
+            }
+        }
+    </div>
+
+    @if (shown().length > 1) {
+        <div class="grid grid-cols-5 gap-2 md:gap-2.5 mt-2.5 max-md:px-4">
+            @for (item of shown(); track item.id; let i = $index) {
+                <button type="button" (click)="show(i)" [attr.aria-current]="i === index()"
+                    [attr.aria-label]="(item.kind === 'Picture' ? 'Picture ' : 'Video ') + (i + 1) + (item.caption ? ': ' + item.caption : '')"
+                    class="relative aspect-square rounded-[10px] overflow-hidden bg-white"
+                    [class]="i === index() ? 'ring-2 ring-ink ring-offset-2 ring-offset-ground' : ''">
+                    <img [src]="item.thumbnailUrl" alt="" loading="lazy" class="w-full h-full object-cover">
+                    @if (item.kind !== 'Picture') {
+                        <span class="absolute left-1 bottom-1 flex items-center px-1 rounded-md bg-ink text-white text-[13px] font-medium">
+                            <mat-icon class="w-4 h-4 text-base leading-4">play_arrow</mat-icon>
+                            {{item.seconds | videoLength}}
+                        </span>
+                    }
+                </button>
+            }
+        </div>
+    }
+</section>

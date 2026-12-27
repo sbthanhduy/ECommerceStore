@@ -1,8 +1,8 @@
 @if (data) {
-    <h2 class="text-xl font-semibold">
+    <h2 class="text-[28px] leading-tight tracking-tight font-semibold">
         Reviews
         @if (data.count > 0) {
-            <span class="font-normal text-gray-500">{{data.averageRating}} out of 5 ({{data.count}})</span>
+            <span class="text-xl font-normal text-gray-500">{{data.averageRating}} out of 5 ({{data.count}})</span>
         }
     </h2>
 

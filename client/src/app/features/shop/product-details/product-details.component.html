@@ -1,102 +1,160 @@
 @if (product) {
-    <section class="md:py-8">
-        <div class="max-w-screen-2xl px-4 mx-auto">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-                <div class="max-w-xl mx-auto">
-                    <img class="w-full" src="{{product.pictureUrl}}" alt="product image">
+    <div class="max-w-[1280px] mx-auto md:px-6 pb-36 md:pb-20">
+        <nav aria-label="Where you are" class="mb-4 text-sm text-muted max-md:hidden">
+            <a routerLink="/shop" class="text-ink underline">Shop</a> / {{product.name}}
+        </nav>
+
+        <div class="grid md:grid-cols-2 lg:grid-cols-[1.5fr_1fr] items-start gap-x-10 lg:gap-x-14 gap-y-5">
+            <app-product-gallery class="block min-w-0 max-md:-mt-4" [media]="product.media"
+                [productName]="product.name" [colour]="chosen.colour"></app-product-gallery>
+
+            <section aria-label="Buy" class="min-w-0 max-md:px-4">
+                <div class="flex items-start justify-between gap-4">
+                    <h1 class="min-w-0 break-words text-[clamp(28px,3.4vw,46px)] leading-[1.1] tracking-[-0.03em] font-semibold">
+                        {{product.name}}
+                    </h1>
+                    <button type="button" (click)="wishlistService.toggle(product)"
+                        [attr.aria-label]="wishlistService.has(product) ? 'Remove from wishlist' : 'Add to wishlist'"
+                        class="flex-none grid place-items-center w-12 h-12 rounded-[10px] border border-line bg-white text-sale">
+                        <mat-icon>{{wishlistService.has(product) ? 'favorite' : 'favorite_border'}}</mat-icon>
+                    </button>
                 </div>
 
-                <div>
-                    <h1 class="text-2xl font-semibold text-gray-900">{{product.name}}</h1>
-                    
-                    <p>You have {{quantityInCart}} of this item in your cart</p>
-                    
-                    <div class="mt-4 items-center gap-4 flex max-md:flex-wrap">
-                        <p class="text-3xl font-extrabold text-gray-900">
-                            {{hasUnselectedOptions ? 'From ' : ''}}{{price | currency}}
-                        </p>
-                        @if (price < regularPrice) {
-                            <s class="text-xl text-gray-500">{{regularPrice | currency}}</s>
-                            <span class="px-2 py-1 rounded bg-red-600 text-white font-semibold">
-                                -{{(1 - price / regularPrice) * 100 | number: '1.0-0'}}%
-                            </span>
-                        }
-                        <button *appIsAdmin mat-stroked-button (click)="manageSale()">
-                            <mat-icon>sell</mat-icon>
-                            Manage sale
-                        </button>
-                    </div>
-
-                    @if (product.salePrice) {
-                        <p class="mt-2 text-red-600">
-                            Sale ends {{product.saleEndsAt | date: 'd MMM y, HH:mm'}}{{product.saleLimit ? '. At most ' + product.saleLimit + ' per customer' : ''}}
-                        </p>
+                <!-- On a phone, the bar at the bottom shows the price and the stock -->
+                <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 mt-4 max-md:sr-only">
+                    <span class="text-[34px] leading-tight tracking-tight font-semibold" [class.text-sale]="price < regularPrice">
+                        {{isLowestPrice ? 'From ' : ''}}{{price | currency}}
+                    </span>
+                    @if (price < regularPrice) {
+                        <s class="text-xl text-muted">{{regularPrice | currency}}</s>
+                        <span class="px-2.5 py-0.5 rounded-md bg-sale text-white text-sm font-semibold">
+                            {{(1 - price / regularPrice) * 100 | number: '1.0-0'}}% off
+                        </span>
                     }
+                </div>
 
-                    @if (product.variants.length > 0) {
-                        <div class="flex gap-4 mt-6">
-                            @if (sizes.length > 0) {
-                                <mat-form-field appearance="outline" class="max-md:flex-1 max-md:min-w-0">
-                                    <mat-label>Size</mat-label>
-                                    <mat-select [(ngModel)]="size" (ngModelChange)="onOptionChange()">
-                                        @for (option of sizes; track option) {
-                                            <mat-option [value]="option">{{option}}</mat-option>
-                                        }
-                                    </mat-select>
-                                </mat-form-field>
+                <p class="mt-1.5 text-[15px] text-muted">
+                    @if (tax; as tax) {
+                        {{tax.pricesIncludeTax ? 'Includes' : 'Plus'}} {{tax.ratePercent}}% {{tax.name}}.
+                    }
+                    @if (price < regularPrice) {
+                        Sale ends {{product.saleEndsAt | date: "EEEE, d MMMM 'at' HH:mm"}}.
+                    }
+                </p>
+
+                <button *appIsAdmin type="button" (click)="manageSale()"
+                    class="flex items-center gap-2 mt-4 px-4 h-11 rounded-[10px] border border-ink bg-white font-medium">
+                    <mat-icon>sell</mat-icon>
+                    Manage sale
+                </button>
+
+                @for (group of groups; track group.name) {
+                    <fieldset class="mt-6">
+                        <legend class="mb-2.5 font-semibold">
+                            {{group.name === 'size' ? 'Size' : 'Colour'}}
+                            @if (askedFor === group.name) {
+                                <span class="text-sale">– please choose one</span>
                             }
-                            @if (colours.length > 0) {
-                                <mat-form-field appearance="outline" class="max-md:flex-1 max-md:min-w-0">
-                                    <mat-label>Colour</mat-label>
-                                    <mat-select [(ngModel)]="colour" (ngModelChange)="onOptionChange()">
-                                        @for (option of colours; track option) {
-                                            <mat-option [value]="option">{{option}}</mat-option>
+                        </legend>
+                        <div class="flex flex-wrap gap-2.5">
+                            @for (option of group.options; track option.value) {
+                                <label class="option" [class.sold-out]="option.soldOut">
+                                    <input type="radio" class="sr-only" [name]="group.name" [value]="option.value"
+                                        [checked]="chosen[group.name] === option.value" (change)="choose(group.name, option.value)">
+                                    @if (option.dot) {
+                                        <span class="w-[22px] h-[22px] rounded-full ring-1 ring-black/20" [style.background]="option.dot"></span>
+                                    }
+                                    <span>
+                                        <span class="block font-semibold" [class.line-through]="option.soldOut">{{option.value}}</span>
+                                        @if (option.note || option.price) {
+                                            <span class="block text-sm text-muted" [class.sr-only]="!group.hasPrices">
+                                                {{option.note || (option.price | currency)}}
+                                            </span>
                                         }
-                                    </mat-select>
-                                </mat-form-field>
+                                    </span>
+                                </label>
                             }
                         </div>
+                    </fieldset>
+                }
+
+                <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 mt-7 text-[15px]">
+                    <span class="font-semibold max-md:sr-only">{{stockText}}</span>
+                    @if (product.saleLimit) {
+                        <span class="text-muted">{{product.saleLimit}} per customer during the sale</span>
                     }
-
-                    @if (isUnavailableCombination) {
-                        <p class="mt-2 text-red-600">Not available in this combination</p>
-                    } @else if (stock < 1) {
-                        <p class="mt-2 text-red-600">Out of stock</p>
-                    } @else if (!hasUnselectedOptions && stock <= 5) {
-                        <p class="mt-2 text-orange-600">Only {{stock}} left</p>
-                    }
-
-                    <div class="flex gap-2 md:gap-4 mt-6">
-                        <button [disabled]="!canUpdateCart()" 
-                            (click)="updateCart()"
-                            mat-flat-button class="match-input-height max-md:flex-1 whitespace-nowrap">
-                            <mat-icon>shopping_cart</mat-icon>
-                            {{getButtonText()}}
-                        </button>
-
-                        <button mat-icon-button (click)="wishlistService.toggle(product)"
-                            [attr.aria-label]="wishlistService.has(product) ? 'Remove from wishlist' : 'Add to wishlist'">
-                            <mat-icon class="text-red-500">{{wishlistService.has(product) ? 'favorite' : 'favorite_border'}}</mat-icon>
-                        </button>
-
-                        <mat-form-field appearance="outline" class="flex max-md:w-24">
-                            <mat-label>Quantity</mat-label>
-                            <input matInput min="0" [max]="maxQuantity" [(ngModel)]="quantity" type="number">
-                        </mat-form-field>
-                    </div>
-
-                    <mat-divider></mat-divider>
-
-                    <p class="mt-6 text-gray-500">
-                        {{product.description}}
-                    </p>
                 </div>
 
-            </div>
+                <div class="flex gap-2.5 mt-2.5">
+                    <div class="flex-none flex items-center h-14 rounded-[10px] bg-white ring-1 ring-inset ring-line">
+                        <button type="button" aria-label="One less" class="w-11 h-14 text-[22px] disabled:text-line"
+                            [disabled]="quantity <= 1" (click)="quantity = quantity - 1">−</button>
+                        <input #amount type="number" min="1" [max]="available" aria-label="Quantity" [value]="quantity"
+                            (change)="typeQuantity(amount)" class="w-10 text-center font-semibold bg-transparent">
+                        <button type="button" aria-label="One more" class="w-11 h-14 text-[22px] disabled:text-line"
+                            [disabled]="quantity >= available" (click)="quantity = quantity + 1">+</button>
+                    </div>
 
-            <app-product-reviews class="block mt-12" [productId]="product.id"></app-product-reviews>
+                    <!-- Always visible on a phone -->
+                    <div class="flex-1 min-w-0 flex items-center gap-3.5 max-md:fixed max-md:z-40 max-md:inset-x-0 max-md:bottom-0 max-md:px-4 max-md:pt-3 max-md:pb-5 max-md:bg-white max-md:border-t max-md:border-line">
+                        <div class="md:hidden flex-none max-w-[45%] leading-tight">
+                            <span class="text-[22px] tracking-tight font-semibold" [class.text-sale]="price < regularPrice" aria-hidden="true">
+                                {{isLowestPrice ? 'From ' : ''}}{{price | currency}}
+                            </span>
+                            @if (quantityInCart > 0) {
+                                <a routerLink="/cart" class="block text-sm font-medium underline">{{quantityInCart}} in your cart</a>
+                            } @else {
+                                <span class="flex flex-wrap gap-x-2 text-sm font-medium" aria-hidden="true">
+                                    @if (price < regularPrice) {
+                                        <s class="font-normal text-muted">{{regularPrice | currency}}</s>
+                                    }
+                                    {{canPressButton ? stockText : ''}}
+                                </span>
+                            }
+                        </div>
+                        <button type="button" [disabled]="!canPressButton" (click)="addToCart()"
+                            class="flex-1 min-w-0 h-14 px-3 rounded-[10px] bg-ink text-white text-[17px] leading-tight text-balance font-semibold disabled:bg-[#D3D7D3] disabled:text-muted">
+                            {{buttonText}}
+                        </button>
+                    </div>
+                </div>
+
+                <p aria-live="polite" class="mt-3 text-[15px] max-md:sr-only">
+                    @if (quantityInCart > 0) {
+                        {{quantityInCart}} in your cart.
+                        <a routerLink="/cart" class="font-medium underline max-md:hidden">View cart</a>
+                    }
+                </p>
+
+                <ul class="flex flex-col gap-3.5 mt-6 pt-5 border-t border-line">
+                    @if (delivery; as delivery) {
+                        <li class="flex gap-3.5">
+                            <mat-icon class="flex-none">local_shipping</mat-icon>
+                            <span>
+                                {{delivery.cheapest.price > 0 ? (delivery.cheapest.price | currency) + ' delivery' : 'Free delivery'}}
+                                ({{delivery.cheapest.deliveryTime | lowercase}}){{delivery.fastest.price > delivery.cheapest.price
+                                    ? ', or faster for ' + (delivery.fastest.price | currency) + ' (' + (delivery.fastest.deliveryTime | lowercase) + ')' : ''}}
+                            </span>
+                        </li>
+                    }
+                    <li class="flex gap-3.5">
+                        <mat-icon class="flex-none">schedule</mat-icon>
+                        <span>Your items are reserved while you pay</span>
+                    </li>
+                </ul>
+
+                <h2 class="mt-6 pt-5 border-t border-line text-xl tracking-tight font-semibold">Details</h2>
+                <p class="mt-3 whitespace-pre-line break-words">{{product.description}}</p>
+                <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 mt-4">
+                    <dt class="text-muted">Brand</dt>
+                    <dd>{{product.brand}}</dd>
+                    <dt class="text-muted">Type</dt>
+                    <dd>{{product.type}}</dd>
+                </dl>
+            </section>
         </div>
-    </section>
+
+        <app-product-reviews class="block mt-16 px-4 py-6 md:p-7 md:rounded-[14px] bg-white" [productId]="product.id"></app-product-reviews>
+        <app-similar-products class="block mt-16 max-md:px-4" [productId]="product.id"></app-similar-products>
+    </div>
 }
-
-

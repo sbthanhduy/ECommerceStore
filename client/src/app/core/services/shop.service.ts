@@ -1,7 +1,7 @@
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {Pagination} from '../../shared/models/pagination';
-import {Product} from '../../shared/models/product';
+import {Product, ProductDetails} from '../../shared/models/product';
 import {ProductReviews} from '../../shared/models/review';
 import {ShopParams} from '../../shared/models/shopParams';
 import {environment} from '../../../environments/environment';
@@ -41,7 +41,11 @@ export class ShopService {
   }
 
   getProduct(id: number) {
-    return this.http.get<Product>(this.baseUrl + 'products/' + id);
+    return this.http.get<ProductDetails>(this.baseUrl + 'products/' + id);
+  }
+
+  getSimilarProducts(id: number) {
+    return this.http.get<Product[]>(`${this.baseUrl}products/${id}/similar`);
   }
 
   getBrands() {

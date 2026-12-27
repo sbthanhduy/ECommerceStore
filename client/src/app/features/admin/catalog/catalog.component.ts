@@ -13,7 +13,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { DialogService } from '../../../core/services/dialog.service';
 import { ShopService } from '../../../core/services/shop.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
-import { Product } from '../../../shared/models/product';
+import { Product, ProductDetails } from '../../../shared/models/product';
 import { ShopParams } from '../../../shared/models/shopParams';
 import { ProductFormComponent } from '../product-form/product-form.component';
 import { SaleFormComponent } from '../sale-form/sale-form.component';
@@ -71,8 +71,19 @@ export class CatalogComponent implements OnInit {
     this.load();
   }
 
-  openForm(product?: Product) {
-    this.dialog.open(ProductFormComponent, { width: '700px', data: product }).afterClosed().subscribe({
+  edit(product: Product) {
+    // The list only has the first picture of every product
+    this.shopService.getProduct(product.id).subscribe(details => this.openForm(details));
+  }
+
+  openForm(product?: ProductDetails) {
+    this.dialog.open(ProductFormComponent, {
+      width: '800px',
+      maxWidth: '95vw',
+      data: product,
+      // A click next to the form must not throw away what was typed
+      disableClose: true
+    }).afterClosed().subscribe({
       next: saved => {
         if (saved) this.onChanged('Product saved');
       }

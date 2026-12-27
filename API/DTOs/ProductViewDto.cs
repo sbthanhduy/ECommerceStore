@@ -9,3 +9,14 @@ public record ProductViewDto(int Id, string Name, string Description, decimal Pr
 
 public record ProductVariantViewDto(int Id, string Size, string Colour, string Name, decimal Price,
     decimal? SalePrice, int QuantityInStock);
+
+/// <summary>For the page of the product. Lists don't need all pictures.</summary>
+public record ProductDetailsDto : ProductViewDto
+{
+    public ProductDetailsDto(ProductViewDto product, IReadOnlyList<ProductMediaViewDto> media) : base(product)
+    {
+        Media = media;
+    }
+
+    public IReadOnlyList<ProductMediaViewDto> Media { get; }
+}

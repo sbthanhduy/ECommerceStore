@@ -1,0 +1,11 @@
+:host {
+    @apply relative block w-full h-full bg-white text-ink font-shop
+}
+
+.tool {
+    @apply grid place-items-center w-11 h-11 rounded-[10px] bg-ground
+}
+
+button:focus-visible {
+    outline: 3px solid #2F6BFF;
+}

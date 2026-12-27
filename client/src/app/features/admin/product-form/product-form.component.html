@@ -37,7 +37,8 @@
                     </mat-form-field>
                     <mat-form-field appearance="outline">
                         <mat-label>Colour</mat-label>
-                        <input matInput maxlength="50" formControlName="colour">
+                        <input #colour matInput maxlength="50" formControlName="colour"
+                            (focus)="onColourFocus(colour.value)" (change)="onColourRenamed(colour.value)">
                     </mat-form-field>
                     <mat-form-field appearance="outline">
                         <mat-label>Price</mat-label>
@@ -54,10 +55,7 @@
             }
             <button mat-stroked-button type="button" (click)="addVariant()">Add size or colour</button>
         </div>
-        <label class="block">
-            <span class="block mb-1">{{product ? 'Replace picture (optional)' : 'Picture'}}</span>
-            <input type="file" accept="image/*" (change)="onPictureSelected($event)">
-        </label>
+        <app-product-media-editor #editor class="block" [(media)]="media" [colours]="colours"></app-product-media-editor>
         @if (errors.length > 0) {
             <ul class="mt-3 p-4 pl-8 list-disc bg-red-100 text-red-600">
                 @for (error of errors; track $index) {
@@ -67,7 +65,10 @@
         }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+        <span class="mr-auto text-sm text-gray-600" role="status">
+            {{editor.uploads().length > 0 ? 'Uploading…' : hasPicture ? '' : 'Add at least one picture'}}
+        </span>
         <button mat-button type="button" mat-dialog-close>Cancel</button>
-        <button mat-flat-button type="submit" [disabled]="form.invalid || variants.invalid || saving || (!product && !picture)">Save</button>
+        <button mat-flat-button type="submit" [disabled]="form.invalid || variants.invalid || saving || !hasPicture || editor.uploads().length > 0">Save</button>
     </mat-dialog-actions>
 </form>

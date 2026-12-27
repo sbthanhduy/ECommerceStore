@@ -1,0 +1,83 @@
+<p class="font-medium">Pictures and videos</p>
+<p class="mb-3 text-sm text-gray-600">
+    Drag to change the order. The first picture is also used in the shop, the cart and orders.
+</p>
+
+<ol cdkDropList (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)" class="flex flex-col gap-2">
+    @for (item of media(); track item.id; let i = $index) {
+        <li cdkDrag class="flex flex-wrap items-center gap-3 p-2 rounded-lg bg-gray-100">
+            <button type="button" cdkDragHandle class="p-1 cursor-grab touch-none"
+                [attr.aria-label]="'Position ' + (i + 1) + ', change it with the arrow keys'"
+                (keydown.arrowUp)="moveWithKey($event, i, -1)" (keydown.arrowDown)="moveWithKey($event, i, 1)">
+                <mat-icon class="block">drag_indicator</mat-icon>
+            </button>
+            <div class="relative flex-none w-16 h-16 rounded overflow-hidden bg-white">
+                <img [src]="item.thumbnailUrl" alt="" class="w-full h-full object-cover">
+                @if (item.kind !== 'Picture') {
+                    <span class="absolute left-0.5 bottom-0.5 flex items-center px-0.5 rounded bg-black text-white text-xs">
+                        <mat-icon class="w-4 h-4 text-base leading-4">play_arrow</mat-icon>
+                        {{item.seconds | videoLength}}
+                    </span>
+                }
+            </div>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1 max-md:order-1 max-md:basis-full">
+                <mat-label>What it shows{{item.id === mainId() ? ' (main picture)' : ''}}</mat-label>
+                <input matInput maxlength="200" [(ngModel)]="item.caption">
+            </mat-form-field>
+            @if (colours().length > 1) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-40 max-md:order-1 max-md:w-full">
+                    <mat-label>Show for</mat-label>
+                    <mat-select [ngModel]="colours().includes(item.colour) ? item.colour : ''" (ngModelChange)="item.colour = $event">
+                        <mat-option value="">All colours</mat-option>
+                        @for (colour of colours(); track colour) {
+                            <mat-option [value]="colour">{{colour}}</mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
+            }
+            <button mat-icon-button type="button" class="ml-auto" (click)="remove(item)"
+                [attr.aria-label]="'Remove ' + (item.kind === 'Picture' ? 'picture ' : 'video ') + (i + 1)">
+                <mat-icon color="warn">delete</mat-icon>
+            </button>
+        </li>
+    }
+</ol>
+
+@for (upload of uploads(); track upload) {
+    <div class="mt-2 p-3 rounded-lg bg-gray-100">
+        <p class="mb-1 text-sm break-words">{{upload.file.name}}</p>
+        <!-- After the last byte, the server still has to store the file -->
+        <mat-progress-bar [mode]="upload.percent() < 100 ? 'determinate' : 'indeterminate'" [value]="upload.percent()"
+            [attr.aria-label]="'Uploading ' + upload.file.name"></mat-progress-bar>
+    </div>
+}
+
+@if (problems().length > 0) {
+    <ul role="alert" class="mt-2 p-3 rounded-lg bg-red-100 text-red-700 text-sm break-words">
+        @for (problem of problems(); track $index) {
+            <li>{{problem}}</li>
+        }
+    </ul>
+}
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+    <div class="p-4 rounded-lg border-2 border-dashed border-gray-400">
+        <p class="font-medium">Add pictures and videos</p>
+        <p class="mb-3 text-sm text-gray-600">
+            Drop several here. JPG, PNG or WebP up to 10 MB each, MP4 videos up to 40 MB.
+        </p>
+        <button mat-stroked-button type="button" (click)="files.click()">Choose files</button>
+        <input #files type="file" multiple hidden [accept]="accept" (change)="addFiles(files.files); files.value = ''">
+    </div>
+    <div class="p-4 rounded-lg border-2 border-dashed border-gray-400">
+        <p class="font-medium">Add a YouTube video</p>
+        <p class="mb-3 text-sm text-gray-600">For longer videos. They don't count for your storage.</p>
+        <div class="flex items-center gap-2">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-0">
+                <mat-label>YouTube link</mat-label>
+                <input matInput type="url" [(ngModel)]="link" (keydown.enter)="$event.preventDefault(); addLink()">
+            </mat-form-field>
+            <button mat-stroked-button type="button" (click)="addLink()">Add</button>
+        </div>
+    </div>
+</div>

@@ -1,66 +1,13 @@
 using System.Text.Json;
 using System.Net.Http.Json;
 using System.Net;
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-using API.Controllers;
-using API.Middleware;
-using Core.Interfaces;
-using Infrastructure.Data;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using NSubstitute;
 using Xunit;
 
 namespace API.Tests;
 
-/// <summary>Sends real HTTP requests, so authorization and form binding are covered too.</summary>
-public sealed class ProductAdminTests : IAsyncLifetime
+public sealed class ProductAdminTests : ProductApiTests
 {
-    private readonly StoreFixture _store = new();
-    private WebApplication _app = null!;
-    private HttpClient _client = null!;
-
-    public async Task InitializeAsync()
-    {
-        var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseTestServer();
-        builder.Services.AddControllers().AddApplicationPart(typeof(ProductsController).Assembly);
-        builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, RoleHeaderAuth>("test", null);
-        builder.Services.AddAuthorization();
-        builder.Services.AddScoped(_ => _store.Db());
-        builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-        builder.Services.AddSingleton(Substitute.For<IPhotoService>());
-        builder.Services.AddSingleton(Substitute.For<IProductSearchIndex>());
-        builder.Services.AddSingleton(Substitute.For<IResponseCacheService>());
-
-        _app = builder.Build();
-        _app.UseMiddleware<ExceptionMiddleware>();
-        _app.UseAuthentication();
-        _app.UseAuthorization();
-        _app.MapControllers();
-        await _app.StartAsync();
-        _client = _app.GetTestClient();
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _app.DisposeAsync();
-        _store.Dispose();
-    }
-
-    private Task<HttpResponseMessage> Send(HttpMethod method, string url, string? role, HttpContent? content = null)
-    {
-        var request = new HttpRequestMessage(method, url) { Content = content };
-        if (role != null) request.Headers.Add("X-Role", role);
-        return _client.SendAsync(request);
-    }
-
     private static MultipartFormDataContent Form(string stock) => new()
     {
         { new StringContent("New name"), "Name" }, { new StringContent("d"), "Description" },
@@ -87,7 +34,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
         var response = await Send(HttpMethod.Put, "/api/products/1", "Admin", Form("0"));
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        await using var db = _store.Db();
+        await using var db = Store.Db();
         var product = await db.Products.SingleAsync(x => x.Id == 1);
         Assert.Equal(("New name", "p", 0), (product.Name, product.PictureUrl, product.QuantityInStock));
     }
@@ -111,7 +58,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent,
             (await Send(HttpMethod.Put, "/api/products/1", "Admin", form)).StatusCode);
 
-        await using var db = _store.Db();
+        await using var db = Store.Db();
         var product = await db.Products.SingleAsync(x => x.Id == 1);
         Assert.Equal(("New name", 10), (product.Name, product.QuantityInStock));
     }
@@ -139,7 +86,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
     [Fact]
     public async Task Customers_see_a_sale_only_while_it_is_running()
     {
-        async Task<JsonElement> Product() => (await _client.GetFromJsonAsync<JsonElement>("/api/products/1"));
+        async Task<JsonElement> Product() => (await Client.GetFromJsonAsync<JsonElement>("/api/products/1"));
         async Task<string?> Status() => (await (await Send(HttpMethod.Get, "/api/admin/sales", "Admin"))
             .Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().SingleOrDefault() is
             { ValueKind: JsonValueKind.Object } sale ? sale.GetProperty("status").GetString() : null;
@@ -174,7 +121,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.BadRequest, (await SaveSale(sale)).StatusCode);
         }
 
-        await using var db = _store.Db();
+        await using var db = Store.Db();
         Assert.Null((await db.Products.SingleAsync(x => x.Id == 1)).SaleEndsAt);
     }
 
@@ -191,7 +138,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent,
             (await Send(HttpMethod.Put, "/api/products/1", "Admin", Form("5"))).StatusCode);
 
-        await using var db = _store.Db();
+        await using var db = Store.Db();
         var product = await db.Products.SingleAsync(x => x.Id == 1);
         Assert.Equal((12.5m, 10m, 2), (product.Price, product.SalePrice, product.SaleLimit));
     }
@@ -211,7 +158,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
             ("[1].size", "L"), ("[1].price", "25.50"), ("[1].quantityInStock", "6")));
 
         int large;
-        await using (var db = _store.Db())
+        await using (var db = Store.Db())
         {
             var product = await db.Products.SingleAsync(x => x.Id == 1);
             Assert.Equal((20m, 10), (product.Price, product.QuantityInStock));
@@ -224,7 +171,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, await Save(("[0].id", $"{large}"), ("[0].size", "L"),
             ("[0].colour", "Red"), ("[0].price", "30"), ("[0].quantityInStock", "9")));
 
-        await using (var db = _store.Db())
+        await using (var db = Store.Db())
         {
             var product = await db.Products.SingleAsync(x => x.Id == 1);
             var variant = Assert.Single(product.Variants);
@@ -232,7 +179,7 @@ public sealed class ProductAdminTests : IAsyncLifetime
             Assert.Equal(1, await db.Set<Core.Entities.ProductVariant>().CountAsync());
         }
 
-        Assert.Contains("L / Red", await _client.GetStringAsync("/api/products/1"), StringComparison.Ordinal);
+        Assert.Contains("L / Red", await Client.GetStringAsync("/api/products/1"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -247,18 +194,5 @@ public sealed class ProductAdminTests : IAsyncLifetime
     {
         Assert.Equal(HttpStatusCode.OK,
             (await Send(HttpMethod.Get, "/api/products?pageIndex=-3&sort=name", null)).StatusCode);
-    }
-
-    private sealed class RoleHeaderAuth(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger,
-        UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-    {
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-        {
-            if (!Request.Headers.TryGetValue("X-Role", out var role)) return Task.FromResult(AuthenticateResult.NoResult());
-
-            var identity = new ClaimsIdentity([new Claim(ClaimTypes.Role, role.ToString())], "test");
-            return Task.FromResult(AuthenticateResult.Success(
-                new AuthenticationTicket(new ClaimsPrincipal(identity), "test")));
-        }
     }
 }
