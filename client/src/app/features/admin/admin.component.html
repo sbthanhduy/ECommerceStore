@@ -1,7 +1,7 @@
 <div class="min-h-screen">
     <mat-tab-group class="bg-white">
         <mat-tab label="Orders">
-            <div class="flex justify-between items-center mt-2 max-w-screen-2xl mx-auto">
+            <div class="flex justify-between items-center mt-2 max-w-screen-2xl mx-auto max-md:flex-wrap max-md:px-4">
                 <h2 class="text-2xl font-semibold">Customer orders</h2>
                 <mat-form-field appearance="outline" class="mt-2">
                     <mat-label>Filter by status</mat-label>
@@ -15,6 +15,7 @@
 
             <div class="p-4">
                 <div class="mat-elevation-z8">
+                    <div class="overflow-x-auto">
                     <table mat-table [dataSource]="dataSource" class="bg-white">
                   
                       <ng-container matColumnDef="id">
@@ -64,6 +65,7 @@
                       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
                       <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
                     </table>
+                    </div>
                   
                     <mat-paginator 
                         class="bg-white"

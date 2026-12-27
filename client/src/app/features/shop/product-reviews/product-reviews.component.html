@@ -26,7 +26,7 @@
 
     @for (review of data.reviews; track review.id) {
         <div class="py-4 border-b border-gray-200">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <span class="text-yellow-500" [attr.aria-label]="review.rating + ' out of 5'">
                     {{'★'.repeat(review.rating)}}{{'☆'.repeat(5 - review.rating)}}
                 </span>

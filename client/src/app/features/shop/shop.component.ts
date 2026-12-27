@@ -105,7 +105,7 @@ export class ShopComponent {
     if (this.semanticSearch) return;
 
     const dialogRef = this.dialogService.open(FiltersDialogComponent, {
-      minWidth: '500px',
+      minWidth: 'min(500px, 90vw)',
       data: {
         selectedBrands: this.shopParams.brands,
         selectedTypes: this.shopParams.types

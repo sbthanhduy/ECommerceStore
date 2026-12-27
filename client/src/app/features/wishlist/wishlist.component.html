@@ -1,5 +1,5 @@
 @if (wishlistService.products().length > 0) {
-    <div class="mt-32">
+    <div class="mt-6 md:mt-32 max-md:px-4">
         <h1 class="font-semibold text-2xl mb-6">My wishlist</h1>
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
             @for (product of wishlistService.products(); track product.id) {

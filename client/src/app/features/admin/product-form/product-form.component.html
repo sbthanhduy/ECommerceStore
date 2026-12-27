@@ -30,7 +30,7 @@
         <div class="mb-4">
             <p class="font-medium mb-2">Sizes and colours (optional)</p>
             @for (variant of variants.controls; track variant; let i = $index) {
-                <div [formGroup]="variant" class="flex gap-2 items-baseline">
+                <div [formGroup]="variant" class="flex gap-2 items-baseline max-md:flex-wrap max-md:[&>mat-form-field]:w-[calc(50%-0.25rem)]">
                     <mat-form-field appearance="outline">
                         <mat-label>Size</mat-label>
                         <input matInput maxlength="50" formControlName="size">

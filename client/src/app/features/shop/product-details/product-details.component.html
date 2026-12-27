@@ -1,7 +1,7 @@
 @if (product) {
-    <section class="py-8">
+    <section class="md:py-8">
         <div class="max-w-screen-2xl px-4 mx-auto">
-            <div class="grid grid-cols-2 gap-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                 <div class="max-w-xl mx-auto">
                     <img class="w-full" src="{{product.pictureUrl}}" alt="product image">
                 </div>
@@ -11,7 +11,7 @@
                     
                     <p>You have {{quantityInCart}} of this item in your cart</p>
                     
-                    <div class="mt-4 items-center gap-4 flex">
+                    <div class="mt-4 items-center gap-4 flex max-md:flex-wrap">
                         <p class="text-3xl font-extrabold text-gray-900">
                             {{hasUnselectedOptions ? 'From ' : ''}}{{price | currency}}
                         </p>
@@ -36,7 +36,7 @@
                     @if (product.variants.length > 0) {
                         <div class="flex gap-4 mt-6">
                             @if (sizes.length > 0) {
-                                <mat-form-field appearance="outline">
+                                <mat-form-field appearance="outline" class="max-md:flex-1 max-md:min-w-0">
                                     <mat-label>Size</mat-label>
                                     <mat-select [(ngModel)]="size" (ngModelChange)="onOptionChange()">
                                         @for (option of sizes; track option) {
@@ -46,7 +46,7 @@
                                 </mat-form-field>
                             }
                             @if (colours.length > 0) {
-                                <mat-form-field appearance="outline">
+                                <mat-form-field appearance="outline" class="max-md:flex-1 max-md:min-w-0">
                                     <mat-label>Colour</mat-label>
                                     <mat-select [(ngModel)]="colour" (ngModelChange)="onOptionChange()">
                                         @for (option of colours; track option) {
@@ -66,10 +66,10 @@
                         <p class="mt-2 text-orange-600">Only {{stock}} left</p>
                     }
 
-                    <div class="flex gap-4 mt-6">
+                    <div class="flex gap-2 md:gap-4 mt-6">
                         <button [disabled]="!canUpdateCart()" 
                             (click)="updateCart()"
-                            mat-flat-button class="match-input-height">
+                            mat-flat-button class="match-input-height max-md:flex-1 whitespace-nowrap">
                             <mat-icon>shopping_cart</mat-icon>
                             {{getButtonText()}}
                         </button>
@@ -79,7 +79,7 @@
                             <mat-icon class="text-red-500">{{wishlistService.has(product) ? 'favorite' : 'favorite_border'}}</mat-icon>
                         </button>
 
-                        <mat-form-field appearance="outline" class="flex">
+                        <mat-form-field appearance="outline" class="flex max-md:w-24">
                             <mat-label>Quantity</mat-label>
                             <input matInput min="0" [max]="maxQuantity" [(ngModel)]="quantity" type="number">
                         </mat-form-field>

@@ -21,8 +21,8 @@
                                 <span>{{item.productName}} {{item.variantName ? '(' + item.variantName + ')' : ''}}</span>
                             </div>
                         </td>
-                        <td class="p-4">x{{item.quantity}}</td>
-                        <td class="p-4 text-right">{{item.price | currency}}</td>
+                        <td class="p-4 max-md:px-2">x{{item.quantity}}</td>
+                        <td class="p-4 max-md:px-2 text-right">{{item.price | currency}}</td>
                     </tr>
                 }
             </tbody>

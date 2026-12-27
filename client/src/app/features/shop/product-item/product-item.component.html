@@ -19,10 +19,10 @@
           <mat-icon class="text-red-500">{{wishlistService.has(product) ? 'favorite' : 'favorite_border'}}</mat-icon>
         </button>
         @if (product.variants.length > 0 && product.quantityInStock > 0) {
-        <button mat-stroked-button class="flex-1" routerLink="/shop/{{product.id}}">Choose options</button>
+        <button mat-stroked-button class="flex-1 max-md:px-1 max-md:text-xs" routerLink="/shop/{{product.id}}">Choose options</button>
         } @else {
-        <button mat-stroked-button class="flex-1" [disabled]="product.quantityInStock < 1" (click)="cartService.addItemToCart(product)">
-          <mat-icon>add_shopping_cart</mat-icon>
+        <button mat-stroked-button class="flex-1 max-md:px-1 max-md:text-xs" [disabled]="product.quantityInStock < 1" (click)="cartService.addItemToCart(product)">
+          <mat-icon class="max-md:hidden">add_shopping_cart</mat-icon>
           {{product.quantityInStock < 1 ? 'Out of stock' : 'Add to cart'}}
         </button>
         }

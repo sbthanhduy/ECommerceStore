@@ -1,17 +1,17 @@
 <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm mb-4">
-    <div class="flex items-center justify-between gap-6">
+    <div class="flex items-center justify-between gap-6 max-md:flex-wrap max-md:gap-4">
         <a routerLink="/shop/{{item().productId}}" class="shrink order-1">
             <img src="{{item().pictureUrl}}" alt="product image" class="h-20 w-20">
         </a>
-        <div class="flex items-center justify-between order-3">
+        <div class="flex items-center justify-between order-3 max-md:w-full">
             <div class="flex items-center align-middle gap-3">
-                <button mat-icon-button (click)="decrementQuantity()">
+                <button mat-icon-button aria-label="One less" (click)="decrementQuantity()">
                     <mat-icon class="text-red-600">remove</mat-icon>
                 </button>
 
                 <div class="font-semibold text-xl mb-1">{{item().quantity}}</div>
 
-                <button mat-icon-button (click)="incrementQuantity()">
+                <button mat-icon-button aria-label="One more" (click)="incrementQuantity()">
                     <mat-icon class="text-green-600">add</mat-icon>
                 </button>
             </div>
@@ -21,7 +21,7 @@
             </div>
         </div>
 
-        <div class="w-full flex-1 space-y-4 order-2 max-w-md">
+        <div class="w-full flex-1 space-y-4 order-2 max-w-md max-md:space-y-1">
             <a routerLink="/shop/{{item().productId}}" class="font-medium">
                 {{item().productName}}
             </a>

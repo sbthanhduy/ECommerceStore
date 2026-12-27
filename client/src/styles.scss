@@ -43,6 +43,27 @@ $customTheme: mat.define-theme();
     color: #7d00fa;
 }
 
+// Four step names don't fit on a phone, so only the current one is visible
+@media (max-width: 767px) {
+    .mat-horizontal-stepper-header-container .mat-step-header {
+        flex-shrink: 0;
+        padding: 0 8px;
+
+        &:not([aria-selected="true"]) .mat-step-label {
+            @apply sr-only
+        }
+    }
+
+    .mat-stepper-horizontal-line {
+        margin: 0 !important;
+        min-width: 8px !important;
+    }
+
+    .mat-horizontal-content-container {
+        padding: 0 16px 16px !important;
+    }
+}
+
 button.match-input-height {
     height: var(--mat-form-field-container-height) !important;
 }

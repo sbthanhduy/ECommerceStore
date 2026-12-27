@@ -1,8 +1,8 @@
 <app-header></app-header>
 
-<div class="container mt-24">
+<div class="container mt-20 md:mt-24">
     @if (accountService.currentUser() && !accountService.currentUser()?.emailConfirmed) {
-        <div class="p-3 mb-4 bg-yellow-100 text-center">
+        <div class="p-3 mb-4 bg-yellow-100 text-center break-words">
             Please confirm your email address with the link we sent to {{accountService.currentUser()?.email}}.
             <button class="underline" (click)="resendConfirmation()">Send again</button>
         </div>
