@@ -1,23 +1,20 @@
-# Client
+# Website of the shop
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.0.7.
+Angular 22 with Angular Material and Tailwind CSS. How to install and start everything is in the [main README](../README.md).
 
-## Development server
+| Command | What it does |
+| --- | --- |
+| `npm start` | Development server on https://localhost:4200, reloads after every change. Needs the API on https://localhost:5001 |
+| `npm run build` | Production build into `../API/wwwroot`, where the API serves it |
+| `npx ng generate component features/name` | Creates a new component |
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+There are no automated tests for the website yet.
 
-## Code scaffolding
+## How it is organised
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
-
-## Build
-
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- `src/app/core`: services, route guards and HTTP interceptors
+- `src/app/features`: one folder per part of the shop, such as `cart`, `checkout` and `admin`
+- `src/app/layout`: the page header
+- `src/app/shared`: components, pipes and models used in several places
+- `src/environments`: address of the API and the Stripe publishable key
+- `src/styles.scss`: theme and colours
