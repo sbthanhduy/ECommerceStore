@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { OrderService } from '../../core/services/order.service';
 import { Order } from '../../shared/models/order';
 import { RouterLink } from '@angular/router';
@@ -7,7 +7,6 @@ import { OrderStatusPipe } from '../../shared/pipes/order-status.pipe';
 
 @Component({
   selector: 'app-order',
-  standalone: true,
   imports: [
     RouterLink,
     DatePipe,
@@ -15,6 +14,7 @@ import { OrderStatusPipe } from '../../shared/pipes/order-status.pipe';
     OrderStatusPipe
   ],
   templateUrl: './order.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './order.component.scss'
 })
 export class OrderComponent implements OnInit {

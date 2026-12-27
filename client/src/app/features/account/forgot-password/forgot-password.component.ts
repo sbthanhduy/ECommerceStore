@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
@@ -8,9 +8,9 @@ import { TextInputComponent } from '../../../shared/components/text-input/text-i
 
 @Component({
   selector: 'app-forgot-password',
-  standalone: true,
   imports: [ReactiveFormsModule, MatCard, MatButton, RouterLink, TextInputComponent],
-  templateUrl: './forgot-password.component.html'
+  templateUrl: './forgot-password.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ForgotPasswordComponent {
   private accountService = inject(AccountService);

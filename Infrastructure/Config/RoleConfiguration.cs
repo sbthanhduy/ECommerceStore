@@ -13,9 +13,11 @@ public class RoleConfiguration : IEntityTypeConfiguration<IdentityRole>
 
     public void Configure(EntityTypeBuilder<IdentityRole> builder)
     {
+        // Without a fixed stamp every start gets a new one. Entity Framework then sees a change that has no migration,
+        // and refuses to update the database.
         builder.HasData(
-            new IdentityRole{Id = AdminRoleId, Name = "Admin", NormalizedName = "ADMIN"},
-            new IdentityRole{Id = CustomerRoleId, Name = "Customer", NormalizedName = "CUSTOMER"}
+            new IdentityRole{Id = AdminRoleId, Name = "Admin", NormalizedName = "ADMIN", ConcurrencyStamp = null},
+            new IdentityRole{Id = CustomerRoleId, Name = "Customer", NormalizedName = "CUSTOMER", ConcurrencyStamp = null}
         );
     }
 }

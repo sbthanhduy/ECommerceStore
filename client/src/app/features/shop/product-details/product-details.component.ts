@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ShopService } from '../../../core/services/shop.service';
 import { ActivatedRoute } from '@angular/router';
 import { currentPrice, Product, ProductVariant } from '../../../shared/models/product';
@@ -19,7 +19,6 @@ import { SaleFormComponent } from '../../admin/sale-form/sale-form.component';
 
 @Component({
   selector: 'app-product-details',
-  standalone: true,
   imports: [
     CurrencyPipe,
     DatePipe,
@@ -38,6 +37,7 @@ import { SaleFormComponent } from '../../admin/sale-form/sale-form.component';
     FormsModule
   ],
   templateUrl: './product-details.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './product-details.component.scss'
 })
 export class ProductDetailsComponent implements OnInit {

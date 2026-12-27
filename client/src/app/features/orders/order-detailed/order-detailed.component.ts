@@ -1,6 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { OrderService } from '../../../core/services/order.service';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Order } from '../../../shared/models/order';
 import { MatCardModule } from '@angular/material/card';
 import { MatButton } from '@angular/material/button';
@@ -16,7 +16,6 @@ import { OrderAdminActionsComponent } from '../admin-actions/order-admin-actions
 
 @Component({
   selector: 'app-order-detailed',
-  standalone: true,
   imports: [
     MatCardModule,
     MatButton,
@@ -24,11 +23,11 @@ import { OrderAdminActionsComponent } from '../admin-actions/order-admin-actions
     CurrencyPipe,
     AddressPipe,
     PaymentCardPipe,
-    RouterLink,
     OrderStatusPipe,
     OrderAdminActionsComponent
 ],
   templateUrl: './order-detailed.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './order-detailed.component.scss'
 })
 export class OrderDetailedComponent implements OnInit {

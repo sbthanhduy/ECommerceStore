@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
@@ -13,9 +13,9 @@ import { SaleFormComponent } from '../sale-form/sale-form.component';
 
 @Component({
   selector: 'app-admin-sales',
-  standalone: true,
   imports: [CurrencyPipe, DatePipe, MatIconButton, MatIcon, MatTableModule, RouterLink],
-  templateUrl: './sales.component.html'
+  templateUrl: './sales.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class SalesComponent implements OnInit {
   private adminService = inject(AdminService);

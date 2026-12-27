@@ -3,8 +3,7 @@ import { ConfirmationToken } from '@stripe/stripe-js';
 import { PaymentSummary } from '../models/order';
 
 @Pipe({
-  name: 'paymentCard',
-  standalone: true
+  name: 'paymentCard'
 })
 export class PaymentCardPipe implements PipeTransform {
 

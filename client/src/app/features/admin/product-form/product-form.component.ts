@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -10,9 +10,9 @@ import { Product, ProductVariant } from '../../../shared/models/product';
 
 @Component({
   selector: 'app-product-form',
-  standalone: true,
   imports: [ReactiveFormsModule, MatDialogModule, MatButton, MatIconButton, MatIcon, MatFormField, MatLabel, MatInput],
-  templateUrl: './product-form.component.html'
+  templateUrl: './product-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ProductFormComponent implements OnInit {
   private adminService = inject(AdminService);

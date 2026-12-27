@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,9 +6,9 @@ import { AccountService } from '../../../core/services/account.service';
 
 @Component({
   selector: 'app-confirm-email',
-  standalone: true,
   imports: [MatCard, MatButton, RouterLink],
-  templateUrl: './confirm-email.component.html'
+  templateUrl: './confirm-email.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ConfirmEmailComponent implements OnInit {
   private accountService = inject(AccountService);

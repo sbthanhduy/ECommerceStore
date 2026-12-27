@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -20,7 +20,6 @@ import { SaleFormComponent } from '../sale-form/sale-form.component';
 
 @Component({
   selector: 'app-admin-catalog',
-  standalone: true,
   imports: [
     CurrencyPipe,
     FormsModule,
@@ -34,7 +33,8 @@ import { SaleFormComponent } from '../sale-form/sale-form.component';
     MatTableModule,
     MatTooltip
   ],
-  templateUrl: './catalog.component.html'
+  templateUrl: './catalog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class CatalogComponent implements OnInit {
   private shopService = inject(ShopService);

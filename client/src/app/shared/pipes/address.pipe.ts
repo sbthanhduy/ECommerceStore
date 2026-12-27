@@ -3,8 +3,7 @@ import { ConfirmationToken } from '@stripe/stripe-js';
 import { ShippingAddress } from '../models/order';
 
 @Pipe({
-  name: 'address',
-  standalone: true
+  name: 'address'
 })
 export class AddressPipe implements PipeTransform {
 

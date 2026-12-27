@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, output } from '@angular/core';
 import { CheckoutService } from '../../../core/services/checkout.service';
 import {MatRadioModule} from '@angular/material/radio';
 import { CurrencyPipe } from '@angular/common';
@@ -8,12 +8,12 @@ import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-checkout-delivery',
-  standalone: true,
   imports: [
     MatRadioModule,
     CurrencyPipe
   ],
   templateUrl: './checkout-delivery.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './checkout-delivery.component.scss'
 })
 export class CheckoutDeliveryComponent implements OnInit {

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, input, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
@@ -12,9 +12,9 @@ import { ProductReviews, Review } from '../../../shared/models/review';
 
 @Component({
   selector: 'app-product-reviews',
-  standalone: true,
   imports: [DatePipe, FormsModule, MatButton, MatIconButton, MatFormField, MatLabel, MatIcon, MatInput],
-  templateUrl: './product-reviews.component.html'
+  templateUrl: './product-reviews.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ProductReviewsComponent implements OnInit {
   private shopService = inject(ShopService);

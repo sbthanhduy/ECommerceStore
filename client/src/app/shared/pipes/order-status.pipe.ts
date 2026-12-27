@@ -8,8 +8,7 @@ const labels: Record<string, string> = {
 };
 
 @Pipe({
-  name: 'orderStatus',
-  standalone: true
+  name: 'orderStatus'
 })
 export class OrderStatusPipe implements PipeTransform {
   transform(status: string) {

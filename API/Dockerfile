@@ -1,4 +1,4 @@
-FROM node:22-alpine AS client
+FROM node:24-alpine AS client
 WORKDIR /src/client
 COPY client/package.json client/package-lock.json ./
 RUN npm ci
@@ -6,7 +6,7 @@ COPY client/ ./
 # Writes to ../API/wwwroot, see outputPath in angular.json
 RUN npm run build -- --configuration production
 
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Directory.Build.props", "./"]
@@ -18,7 +18,7 @@ COPY . .
 COPY --from=client /src/API/wwwroot API/wwwroot
 RUN dotnet publish "API/API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 EXPOSE 8080
 COPY --from=build /app/publish .

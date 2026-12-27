@@ -1,21 +1,21 @@
 using System.Globalization;
 using Core.Entities;
 using Core.Interfaces;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.VectorData;
-using Microsoft.SemanticKernel.Embeddings;
-
-#pragma warning disable SKEXP0001
 
 namespace Infrastructure.Services;
 
-public class ProductSearchIndex(ITextEmbeddingGenerationService embeddings,
-    IVectorStoreRecordCollection<string, ProductVector> collection) : IProductSearchIndex
+public class ProductSearchIndex(IEmbeddingGenerator<string, Embedding<float>> embeddings,
+    VectorStoreCollection<string, ProductVector> collection) : IProductSearchIndex
 {
+    private const int MaxResults = 5;
+
     public async Task IndexAsync(Product product, CancellationToken token = default)
     {
-        await collection.CreateCollectionIfNotExistsAsync(token);
+        await collection.EnsureCollectionExistsAsync(token);
 
-        var embedding = await embeddings.GenerateEmbeddingAsync(product.Description, cancellationToken: token);
+        var embedding = await embeddings.GenerateVectorAsync(product.Description, cancellationToken: token);
 
         await collection.UpsertAsync(new ProductVector
         {
@@ -35,10 +35,19 @@ public class ProductSearchIndex(ITextEmbeddingGenerationService embeddings,
         return collection.DeleteAsync(ToKey(productId), token);
     }
 
+    public async Task<IReadOnlyList<int>> SearchAsync(string text, CancellationToken token = default)
+    {
+        var embedding = await embeddings.GenerateVectorAsync(text, cancellationToken: token);
+
+        return await collection.SearchAsync(embedding, MaxResults, cancellationToken: token)
+            .Select(x => x.Record.ProductId)
+            .ToListAsync(token);
+    }
+
     public async Task<IReadOnlyList<int>> GetMissingIdsAsync(IReadOnlyList<int> productIds,
         CancellationToken token = default)
     {
-        await collection.CreateCollectionIfNotExistsAsync(token);
+        await collection.EnsureCollectionExistsAsync(token);
 
         var missing = new List<int>();
 

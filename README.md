@@ -1,14 +1,14 @@
 # E-commerce app
 
-An e-commerce store using .NET 8 and Angular 18, Self-guided project based on modern e-commerce practices.
+An e-commerce store using .NET 10 and Angular 22, Self-guided project based on modern e-commerce practices.
 
 # Running the project
 
 To run this project locally you will need to have installed:
 
 1. Docker
-2. .Net SDK v8
-3. NodeJS (at least version 20.11.1) - Optional if you want to run the Angular app separately in development mode
+2. .Net SDK v10
+3. NodeJS (at least version 24.15) - Optional if you want to run the Angular app separately in development mode
 4. Clone the project in a User folder on your computer by running:
 
 5. Restore the packages by running:

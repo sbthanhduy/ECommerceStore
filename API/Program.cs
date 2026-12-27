@@ -1,3 +1,4 @@
+using System.ClientModel;
 using API.Extensions;
 using API.Middleware;
 using API.RequestHelpers;
@@ -13,12 +14,10 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.VectorData;
+using Microsoft.Extensions.AI;
 using Microsoft.SemanticKernel;
-using Microsoft.SemanticKernel.Connectors.AzureOpenAI;
-using Microsoft.SemanticKernel.Connectors.OpenAI;
-using Microsoft.SemanticKernel.Data;
-using Microsoft.SemanticKernel.Embeddings;
+using OpenAI;
+using OpenAI.Embeddings;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -26,8 +25,6 @@ using OpenTelemetry.Trace;
 using StackExchange.Redis;
 using Stripe;
 using CouponService = Infrastructure.Services.CouponService;
-#pragma warning disable SKEXP0001
-#pragma warning disable SKEXP0010
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -50,13 +47,11 @@ builder.Logging.AddOpenTelemetry(options =>
 OpenAiSettings openAiSettings = builder.Configuration.GetRequiredSection("OpenAi").Get<OpenAiSettings>();
 IKernelBuilder kernelBuilder = builder.Services.AddKernel();
 kernelBuilder.AddOpenAIChatCompletion(openAiSettings.ChatCompletionModelId, new Uri(openAiSettings.Endpoint), openAiSettings.ChatCompletionApiKey);
-kernelBuilder.AddRedisJsonVectorStoreRecordCollection<ProductVector>(collectionName: "products",
-    builder.Configuration.GetConnectionString("RedisVector"));
-kernelBuilder.AddVectorStoreTextSearch<ProductVector>(
-    new TextSearchStringMapper(result => ((ProductVector)result).Name));
-
-builder.Services.Configure<OpenAiSettings>(builder.Configuration.GetSection("OpenAi"));
-builder.Services.AddScoped<ITextEmbeddingGenerationService, TextEmbeddingGenerationService>();
+builder.Services.AddSingleton(_ => new EmbeddingClient(openAiSettings.TextEmbeddingModelId,
+    new ApiKeyCredential(openAiSettings.TextEmbeddingApiKey),
+    new OpenAIClientOptions { Endpoint = new Uri(openAiSettings.Endpoint) }).AsIEmbeddingGenerator());
+builder.Services.AddRedisJsonCollection<ProductVector>("products",
+    _ => ConnectRedis("RedisVector").GetDatabase());
 builder.Services.AddScoped<IProductSearchIndex, ProductSearchIndex>();
 builder.Services.AddHostedService<SearchIndexBackfillService>();
 
@@ -69,15 +64,7 @@ builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddCors();
-builder.Services.AddSingleton<IConnectionMultiplexer>(config => 
-{
-    var connString = builder.Configuration.GetConnectionString("Redis") 
-        ?? throw new Exception("Cannot get redis connection string");
-    var configuration = ConfigurationOptions.Parse(connString, true);
-    // Start without Redis and connect once it is back
-    configuration.AbortOnConnectFail = false;
-    return ConnectionMultiplexer.Connect(configuration);
-});
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectRedis("Redis"));
 builder.Services.AddSingleton<ICartService, CartService>();
 builder.Services.AddSingleton<IResponseCacheService, ResponseCacheService>();
 
@@ -170,6 +157,15 @@ catch (Exception ex)
 if (migrateOnly) return;
 
 app.Run();
+
+// Also works while Redis is down, and connects once it is back
+ConnectionMultiplexer ConnectRedis(string name)
+{
+    var configuration = ConfigurationOptions.Parse(builder.Configuration.GetConnectionString(name)
+        ?? throw new InvalidOperationException($"Cannot get the {name} connection string"), true);
+    configuration.AbortOnConnectFail = false;
+    return ConnectionMultiplexer.Connect(configuration);
+}
 
 async Task MigrateAsync()
 {

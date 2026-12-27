@@ -21,6 +21,15 @@ public sealed class SqlServerFactAttribute : FactAttribute
 /// <summary>Updates a database that already has orders, like the one of a running shop.</summary>
 public sealed class MigrationTests
 {
+    // Entity Framework refuses to update the database otherwise, so the shop would not start
+    [Fact]
+    public void Every_change_to_the_entities_has_a_migration()
+    {
+        using var db = new StoreContext(new DbContextOptionsBuilder<StoreContext>().UseSqlServer("Server=none").Options);
+
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [SqlServerFact]
     public async Task Existing_orders_get_their_delivery_price_currency_and_account()
     {

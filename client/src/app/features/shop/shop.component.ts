@@ -1,7 +1,6 @@
-import {Component, inject} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {ShopService} from '../../core/services/shop.service';
 import {Product} from '../../shared/models/product';
-import {MatCard} from '@angular/material/card';
 import {ProductItemComponent} from "./product-item/product-item.component";
 import {MatDialog} from '@angular/material/dialog';
 import {FiltersDialogComponent} from './filters-dialog/filters-dialog.component';
@@ -18,9 +17,7 @@ import {MatSlideToggle} from "@angular/material/slide-toggle";
 
 @Component({
   selector: 'app-shop',
-  standalone: true,
   imports: [
-    MatCard,
     ProductItemComponent,
     MatButton,
     MatIcon,
@@ -35,6 +32,7 @@ import {MatSlideToggle} from "@angular/material/slide-toggle";
     MatIconButton
   ],
   templateUrl: './shop.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './shop.component.scss'
 })
 export class ShopComponent {

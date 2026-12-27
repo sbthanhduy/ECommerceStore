@@ -6,10 +6,28 @@
 
 $customTheme: mat.define-theme();
 
-@include mat.core();
+@include mat.elevation-classes();
+
+// The prebuilt theme no longer contains the styles for color="warn" and color="accent"
+@include mat.color-variants-backwards-compatibility(mat.define-theme((
+    color: (tertiary: mat.$blue-palette)
+)));
+
+// Without these, the cart badge and the checkout steps would turn purple
+.mat-badge {
+    @include mat.badge-overrides((background-color: #005cbb));
+}
+
+.mat-primary {
+    @include mat.stepper-overrides((
+        header-selected-state-icon-background-color: #005cbb,
+        header-edit-state-icon-background-color: #005cbb
+    ));
+}
 
 .custom-theme {
     @include mat.all-component-themes($customTheme);
+    @include mat.card-overrides((elevated-container-color: #fffbff));
 
     // override the button styles
     .mdc-button, .mdc-raised-button, .mdc-stroked-button, .mdc-flat-button {
@@ -34,13 +52,13 @@ button.match-input-height {
 }
 
 .mat-mdc-snack-bar-container.snack-error {
-    --mdc-snackbar-container-color: red;
+    --mat-snack-bar-container-color: red;
     --mat-snack-bar-button-color: #fff;
-    --mdc-snackbar-supporting-text-color: #fff;
+    --mat-snack-bar-supporting-text-color: #fff;
 }
 
 .mat-mdc-snack-bar-container.snack-success {
-    --mdc-snackbar-container-color: green;
+    --mat-snack-bar-container-color: green;
     --mat-snack-bar-button-color: #fff;
-    --mdc-snackbar-supporting-text-color: #fff;
+    --mat-snack-bar-supporting-text-color: #fff;
 }

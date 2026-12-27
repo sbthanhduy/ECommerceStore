@@ -2,8 +2,7 @@ import { Directive, effect, inject, OnInit, TemplateRef, ViewContainerRef } from
 import { AccountService } from '../../core/services/account.service';
 
 @Directive({
-  selector: '[appIsAdmin]', // *appIsAdmin
-  standalone: true
+  selector: '[appIsAdmin]' // *appIsAdmin
 })
 export class IsAdminDirective {
   private accountService = inject(AccountService);

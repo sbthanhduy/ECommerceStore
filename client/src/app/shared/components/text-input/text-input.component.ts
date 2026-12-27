@@ -1,11 +1,10 @@
-import { Component, Input, Self } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, Self } from '@angular/core';
 import { ControlValueAccessor, FormControl, NgControl, ReactiveFormsModule } from '@angular/forms';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 
 @Component({
   selector: 'app-text-input',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormField,
@@ -14,6 +13,7 @@ import { MatInput } from '@angular/material/input';
     MatLabel
   ],
   templateUrl: './text-input.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './text-input.component.scss'
 })
 export class TextInputComponent implements ControlValueAccessor {

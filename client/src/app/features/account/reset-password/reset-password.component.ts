@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
@@ -9,9 +9,9 @@ import { TextInputComponent } from '../../../shared/components/text-input/text-i
 
 @Component({
   selector: 'app-reset-password',
-  standalone: true,
   imports: [ReactiveFormsModule, MatCard, MatButton, TextInputComponent],
-  templateUrl: './reset-password.component.html'
+  templateUrl: './reset-password.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ResetPasswordComponent {
   private accountService = inject(AccountService);

@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { CartItem } from '../../../shared/models/cart';
 import { RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
@@ -8,7 +8,6 @@ import { CartService } from '../../../core/services/cart.service';
 
 @Component({
   selector: 'app-cart-item',
-  standalone: true,
   imports: [
     RouterLink,
     MatButton,
@@ -16,6 +15,7 @@ import { CartService } from '../../../core/services/cart.service';
     CurrencyPipe
   ],
   templateUrl: './cart-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cart-item.component.scss'
 })
 export class CartItemComponent {

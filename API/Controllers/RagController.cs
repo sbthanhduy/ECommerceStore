@@ -5,44 +5,24 @@ using API.RequestHelpers;
 using Core.Entities;
 using Core.Interfaces;
 using Core.Specifications;
-using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.VectorData;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
-using Microsoft.SemanticKernel.Connectors.OpenAI;
-using Microsoft.SemanticKernel.Data;
-using Microsoft.SemanticKernel.Embeddings;
-
-#pragma warning disable SKEXP0001
 
 namespace API.Controllers;
 
 [EnableRateLimiting(RateLimitPolicies.Ai)]
-public class RagController(IVectorStoreRecordCollection<string, ProductVector> vectorStoreRecordCollection,
-    ITextEmbeddingGenerationService textEmbeddingGenerationService,
-    Kernel kernel, 
-    VectorStoreTextSearch<ProductVector> vectorStoreTextSearch,
+public class RagController(IProductSearchIndex searchIndex,
+    Kernel kernel,
     IChatCompletionService chatCompletionService,
     IUnitOfWork unitOfWork) : BaseApiController
 {
     [HttpPost]
     public async Task<IActionResult> Search(SemanticSearchDto semanticSearchDto, CancellationToken token)
     {
-        var query = semanticSearchDto.SearchText;
+        var ids = (await searchIndex.SearchAsync(semanticSearchDto.SearchText, token)).ToList();
 
-         KernelSearchResults<object> responese =
-            await vectorStoreTextSearch.GetSearchResultsAsync(query, cancellationToken: token);
-        
-        List<int> ids = new ();
-        await foreach (object product in responese.Results.WithCancellation(token))
-        {
-            ids.Add((product as ProductVector)!.ProductId);
-        }
-        
-       
         var products = await unitOfWork.Repository<Product>().GetOfIdsAsync(ids);
         // The database returns them in its own order, put the best match first again
         var now = DateTime.UtcNow;

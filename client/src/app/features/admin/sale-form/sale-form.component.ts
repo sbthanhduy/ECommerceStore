@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -12,9 +12,9 @@ import { Sale } from '../../../shared/models/sale';
 /** Opened with the id of a product. Closes with true when the sale was saved. */
 @Component({
   selector: 'app-sale-form',
-  standalone: true,
   imports: [CurrencyPipe, ReactiveFormsModule, MatDialogModule, MatButton, MatError, MatFormField, MatHint, MatInput, MatLabel],
-  templateUrl: './sale-form.component.html'
+  templateUrl: './sale-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class SaleFormComponent implements OnInit {
   private adminService = inject(AdminService);

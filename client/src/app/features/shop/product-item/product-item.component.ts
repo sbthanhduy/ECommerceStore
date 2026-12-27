@@ -1,4 +1,4 @@
-import { Component, inject, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { currentPrice, Product } from '../../../shared/models/product';
 import { MatCard, MatCardActions, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
@@ -10,7 +10,6 @@ import { WishlistService } from '../../../core/services/wishlist.service';
 
 @Component({
   selector: 'app-product-item',
-  standalone: true,
   imports: [
     MatCard,
     MatCardContent,
@@ -22,6 +21,7 @@ import { WishlistService } from '../../../core/services/wishlist.service';
     RouterLink
   ],
   templateUrl: './product-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './product-item.component.scss'
 })
 export class ProductItemComponent {

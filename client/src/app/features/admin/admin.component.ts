@@ -1,10 +1,9 @@
-import { AfterViewInit, Component, inject, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit, ViewChild, inject } from '@angular/core';
 import {MatTableDataSource, MatTableModule} from '@angular/material/table';
 import { Order } from '../../shared/models/order';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { AdminService } from '../../core/services/admin.service';
 import { OrderParams } from '../../shared/models/orderParams';
-import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatLabel, MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -18,11 +17,9 @@ import { SalesComponent } from './sales/sales.component';
 
 @Component({
   selector: 'app-admin',
-  standalone: true,
   imports: [
     MatTableModule,
     MatPaginatorModule,
-    MatButton,
     MatIcon,
     MatSelectModule,
     DatePipe,
@@ -36,6 +33,7 @@ import { SalesComponent } from './sales/sales.component';
     OrderStatusPipe
   ],
   templateUrl: './admin.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin.component.scss'
 })
 export class AdminComponent implements OnInit {

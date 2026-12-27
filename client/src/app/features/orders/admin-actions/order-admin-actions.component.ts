@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -13,9 +13,9 @@ import { Order } from '../../../shared/models/order';
 
 @Component({
   selector: 'app-order-admin-actions',
-  standalone: true,
   imports: [FormsModule, MatButton, MatCheckbox, MatFormField, MatLabel, MatInput, CurrencyPipe],
-  templateUrl: './order-admin-actions.component.html'
+  templateUrl: './order-admin-actions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class OrderAdminActionsComponent {
   private adminService = inject(AdminService);
