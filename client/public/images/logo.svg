@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Placeholder until the shop has its own logo -->
+  <rect width="32" height="32" rx="8" fill="#14181A"/>
+  <path d="M9.5 8h13l2.5 6a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0z" fill="#FFFFFF"/>
+  <path d="M10 19.5V24h12v-4.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

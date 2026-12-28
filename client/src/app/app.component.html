@@ -1,11 +1,13 @@
-<app-header></app-header>
+<app-header class="contents"></app-header>
 
-<div class="container mt-20 md:mt-24">
+<main class="flex-1">
     @if (accountService.currentUser() && !accountService.currentUser()?.emailConfirmed) {
-        <div class="p-3 mb-4 bg-yellow-100 text-center break-words">
+        <p class="px-4 py-3 bg-soft text-center break-words">
             Please confirm your email address with the link we sent to {{accountService.currentUser()?.email}}.
-            <button class="underline" (click)="resendConfirmation()">Send again</button>
-        </div>
+            <button type="button" class="font-medium underline" (click)="resendConfirmation()">Send again</button>
+        </p>
     }
     <router-outlet></router-outlet>
-</div>
+</main>
+
+<app-footer></app-footer>

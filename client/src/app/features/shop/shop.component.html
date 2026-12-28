@@ -1,105 +1,88 @@
-<div class="shop-container">
-  <!-- Search and controls section -->
-  <div class="controls-container">
-    <!-- Search form with semantic toggle -->
-    <form #searchForm="ngForm" (ngSubmit)="onSearchChange()" class="search-form">
-      <div class="search-input-container">
-        <input
-          [(ngModel)]="shopParams.search"
-          class="search-input"
-          name="search"
-          placeholder="{{ semanticSearch ? 'Search semantically...' : 'Search products...' }}"
-          type="search"
-        />
-        <button class="search-button" mat-icon-button type="submit">
-          <mat-icon>search</mat-icon>
-        </button>
-      </div>
+<div class="page">
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div class="min-w-0">
+            <h1 class="page-title break-words">{{title()}}</h1>
+            <p role="status" class="mt-1 text-muted">{{summary()}}</p>
+        </div>
+        @if (!results()?.closest) {
+            <div class="flex gap-2.5 max-sm:w-full">
+                <button type="button" class="control flex-none lg:hidden" (click)="openFilters()">
+                    <mat-icon>tune</mat-icon>
+                    Filters {{chips().length > 0 ? '(' + chips().length + ')' : ''}}
+                </button>
+                <div class="relative flex-1 min-w-0">
+                    <select aria-label="Sort by" class="control w-full pr-10 appearance-none text-ellipsis" #sort
+                        (change)="shopService.filter({ sort: sort.value })">
+                        @for (option of sortOptions; track option.value) {
+                            <option [value]="option.value" [selected]="option.value === params().sort">{{option.name}}</option>
+                        }
+                    </select>
+                    <mat-icon class="absolute right-2.5 top-2.5 pointer-events-none">expand_more</mat-icon>
+                </div>
+            </div>
+        }
+    </div>
 
-      <mat-slide-toggle
-        [(ngModel)]="semanticSearch"
-        [checked]="semanticSearch"
-        [class.ai-active]="semanticSearch"
-        class="ai-toggle"
-        name="semanticSearch">
-        <span class="toggle-label">
-          @if (semanticSearch) {
-            <mat-icon class="ai-icon">auto_awesome</mat-icon>
-          }
-          Semantic Search: {{ semanticSearch ? 'ON' : 'OFF' }}
-        </span>
-      </mat-slide-toggle>
-    </form>
-
-    <!-- Filter and sort buttons -->
-    @if (!semanticSearch) {
-      <div class="action-buttons">
-        <button (click)="openFiltersDialog()" class="action-button" mat-stroked-button>
-          <mat-icon>filter_list</mat-icon>
-          Filters
-        </button>
-
-        <button [matMenuTriggerFor]="sortMenu" class="action-button" mat-stroked-button>
-          <mat-icon>swap_vert</mat-icon>
-          Sort
-        </button>
-      </div>
+    @if (chips().length > 0) {
+        <ul aria-label="Chosen filters" class="lg:hidden flex flex-wrap gap-2 mt-4">
+            @for (chip of chips(); track chip.name) {
+                <li>
+                    <button type="button" class="chip" [attr.aria-label]="'Remove filter ' + chip.name" (click)="shopService.filter(chip.remove)">
+                        {{chip.name}}
+                        <mat-icon class="w-[18px] h-[18px] text-lg leading-[18px]">close</mat-icon>
+                    </button>
+                </li>
+            }
+        </ul>
     }
 
-  </div>
-
-  <!-- Results section -->
-  @if (products && products.count > 0) {
-    <div class="results-container">
-      <!-- Pagination top -->
-      <mat-paginator
-        class="pagination-top"
-        (page)="handlePageEvent($event)"
-        [length]="products.count"
-        [pageSize]="shopParams.pageSize"
-        [showFirstLastButtons]="true"
-        [pageSizeOptions]="pageSizeOptions"
-        [pageIndex]="shopParams.pageNumber - 1"
-        aria-label="Select page"
-      ></mat-paginator>
-
-      <!-- Product grid -->
-      <div class="product-grid">
-        @for (product of products.data; track product.id) {
-          <app-product-item [product]="product"></app-product-item>
+    <div class="mt-6 md:mt-8" [class]="results()?.closest ? '' : 'lg:grid grid-cols-[220px_minmax(0,1fr)] gap-x-10'">
+        @if (!results()?.closest) {
+            <aside aria-label="Filters" class="max-lg:hidden">
+                <app-shop-filters></app-shop-filters>
+            </aside>
         }
-      </div>
 
-      <!-- Pagination bottom -->
-      <mat-paginator
-        class="pagination-bottom"
-        (page)="handlePageEvent($event)"
-        [length]="products.count"
-        [pageSize]="shopParams.pageSize"
-        [showFirstLastButtons]="true"
-        [pageSizeOptions]="pageSizeOptions"
-        [pageIndex]="shopParams.pageNumber - 1"
-        aria-label="Select page"
-      ></mat-paginator>
+        @if (results(); as results) {
+            <div [class.opacity-50]="loading()">
+                @if (results.products.data.length > 0) {
+                    <ul class="grid grid-cols-2 md:grid-cols-3 gap-x-4 md:gap-x-5 gap-y-8" [class.lg:grid-cols-4]="results.closest">
+                        @for (product of results.products.data; track product.id) {
+                            <li class="min-w-0"><app-product-item [product]="product"></app-product-item></li>
+                        }
+                    </ul>
+                } @else {
+                    <app-empty-state [message]="emptyMessage()" icon="search_off" actionText="See all products"
+                        (action)="router.navigateByUrl('/shop')"></app-empty-state>
+                }
+
+                @if (pages().length > 1) {
+                    <nav aria-label="Pages" class="flex items-center justify-center gap-1.5 mt-12">
+                        <a class="page-link" aria-label="Previous page" [routerLink]="[]" [class.invisible]="params().pageNumber === 1"
+                            [queryParams]="{ page: params().pageNumber - 1 }" queryParamsHandling="merge">
+                            <mat-icon>chevron_left</mat-icon>
+                        </a>
+                        @for (page of pages(); track page; let i = $index) {
+                            @if (i > 0 && page > pages()[i - 1] + 1) {
+                                <span aria-hidden="true">…</span>
+                            }
+                            <a class="page-link" [routerLink]="[]" [queryParams]="{ page }" queryParamsHandling="merge"
+                                [attr.aria-label]="'Page ' + page" [attr.aria-current]="page === params().pageNumber ? 'page' : null">{{page}}</a>
+                        }
+                        <a class="page-link" aria-label="Next page" [routerLink]="[]" [class.invisible]="params().pageNumber >= pages()[pages().length - 1]"
+                            [queryParams]="{ page: params().pageNumber + 1 }" queryParamsHandling="merge">
+                            <mat-icon>chevron_right</mat-icon>
+                        </a>
+                    </nav>
+                }
+
+                @if (params().search && !results.closest && results.products.count > 0) {
+                    <p class="mt-10 text-center">
+                        Not what you're looking for?
+                        <a [routerLink]="[]" [queryParams]="{ search: params().search, similar: true }" class="font-medium underline">Show similar products</a>
+                    </p>
+                }
+            </div>
+        }
     </div>
-  } @else {
-    <app-empty-state
-      message="No products found"
-      [subMessage]="semanticSearch ? 'Try adjusting your semantic search query' : 'Try adjusting your filters or search term'"
-      icon="filter_alt_off"
-      actionText="Reset filters"
-      (action)="resetFilters()"
-    />
-  }
-
-  <!-- Sort menu -->
-  <mat-menu #sortMenu="matMenu">
-    <mat-selection-list (selectionChange)="onSortChange($event)" [multiple]="false">
-      @for (sort of sortOptions; track $index) {
-        <mat-list-option [value]="sort.value" [selected]="shopParams.sort === sort.value">
-          {{ sort.name }}
-        </mat-list-option>
-      }
-    </mat-selection-list>
-  </mat-menu>
 </div>

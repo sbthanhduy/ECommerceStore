@@ -1,0 +1,13 @@
+<footer class="bg-ink text-white">
+    <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 max-w-[1280px] mx-auto px-4 md:px-6 py-8">
+        <span class="text-lg font-bold">{{shopName}}</span>
+        <!-- Contact, delivery, returns, privacy and terms belong here too, once the shop has these pages -->
+        <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
+            <a routerLink="/shop" class="underline">Shop</a>
+            <a routerLink="/shop" [queryParams]="{ onSale: true }" class="underline">Sale</a>
+            <a routerLink="/orders" class="underline">My orders</a>
+            <a routerLink="/wishlist" class="underline">Wishlist</a>
+            <a routerLink="/cart" class="underline">Cart</a>
+        </nav>
+    </div>
+</footer>

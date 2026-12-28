@@ -78,7 +78,6 @@ export class ProductDetailsComponent implements OnInit {
     this.activatedRoute.paramMap.pipe(
       switchMap(params => {
         this.product = undefined;
-        window.scrollTo(0, 0);
         return this.shopService.getProduct(+params.get('id')!);
       }),
       takeUntilDestroyed(this.destroyRef)

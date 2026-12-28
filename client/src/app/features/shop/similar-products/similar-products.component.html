@@ -1,20 +1,8 @@
 @if (products().length > 0) {
-    <h2 class="mb-5 text-[28px] leading-tight tracking-tight font-semibold">You may also like</h2>
+    <h2 class="section-title mb-5">You may also like</h2>
     <ul class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-5 gap-y-6">
         @for (product of products(); track product.id) {
-            <li class="min-w-0">
-                <a routerLink="/shop/{{product.id}}" class="block">
-                    <img [src]="product.pictureUrl" alt="" loading="lazy"
-                        class="w-full aspect-square object-cover rounded-[14px] bg-white">
-                    <span class="block mt-3 font-medium break-words">{{product.name}}</span>
-                    <span class="font-semibold" [class.text-sale]="product.salePrice">
-                        {{hasPriceRange(product) ? 'From ' : ''}}{{currentPrice(product) | currency}}
-                    </span>
-                    @if (currentPrice(product) < product.price) {
-                        <s class="ml-1 text-sm text-muted">{{product.price | currency}}</s>
-                    }
-                </a>
-            </li>
+            <li class="min-w-0"><app-product-item [product]="product" [buttons]="false"></app-product-item></li>
         }
     </ul>
 }

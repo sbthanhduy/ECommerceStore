@@ -1,21 +1,51 @@
-<div class="max-w-screen-2xl mx-auto px-4 mt-6 md:mt-32">
-    <div class="flex flex-col items-center py-16 justify-center md:mt-20 rounded-2xl 
-        shadow-xl relative">
-        <img
-            class="absolute inset-0 w-full h-full object-cover rounded-2xl" 
-            src="../images/hero1.jpg" 
-            alt="ski resort image">
-        <div class="flex flex-col p-8 rounded-2xl items-center relative">
-            <h1 class="my-6 font-extrabold text-white text-4xl md:text-6xl text-center">
-                Welcome to SkiNet!
-            </h1>
-            <button
-                class="bg-gradient-to-r from-blue-600 to-cyan-500 font-semibold text-xl md:text-2xl 
-                text-white rounded-2xl px-8 py-4 border-2 border-transparent mt-8"
-                routerLink="/shop"
-            >
-                Go to shop
-            </button>
-        </div>
+<!-- The title, the text and the picture are the same until someone changes them here -->
+<section aria-label="Welcome" class="grid lg:grid-cols-[1fr_1.25fr] bg-ink text-white">
+    <div class="flex flex-col items-start justify-center gap-5 px-4 md:px-6 py-12 lg:py-[72px] lg:pr-10 lg:pl-[max(24px,calc((100vw-1232px)/2))]">
+        <h1 class="text-[clamp(42px,5.6vw,76px)] leading-[1.02] tracking-[-0.04em] font-semibold">Ready for cooler days</h1>
+        <p class="max-w-[30em] text-lg text-[#D3D8D5]">
+            Coats, boots and bags for the season@if (freeDelivery(); as time) {, with free delivery in <span class="whitespace-nowrap">{{time}}</span>}.
+        </p>
+        <a routerLink="/shop" [queryParams]="sale()?.length ? { onSale: true } : {}" [class.invisible]="!sale()"
+            class="inline-flex items-center h-14 px-7 rounded-[10px] bg-white text-ink text-[17px] font-semibold">
+            {{sale()?.length ? 'See what’s on sale' : 'Go to the shop'}}
+        </a>
     </div>
+    <img src="/images/hero.webp" alt="Brown boots with a warm lining next to a window"
+        class="w-full h-[320px] md:h-[420px] lg:h-full lg:max-h-[600px] object-cover object-[50%_60%]">
+</section>
+
+<div class="page">
+    @if (categories().length > 0) {
+        <section aria-labelledby="categories" class="md:mt-4">
+            <div class="section-head">
+                <h2 id="categories" class="section-title">Shop by category</h2>
+                <a routerLink="/shop" class="font-medium underline">See everything</a>
+            </div>
+            <!-- On a phone the row can be swiped -->
+            <ul class="categories flex gap-4 overflow-x-auto max-md:-mx-4 max-md:px-4 scroll-px-4 snap-x">
+                @for (category of categories(); track category.name) {
+                    <li class="flex-[1_0_140px] max-w-[240px] snap-start">
+                        <a routerLink="/shop" [queryParams]="{ types: category.name }" class="block font-medium hover:underline">
+                            <img [src]="category.pictureUrl" alt="" class="w-full aspect-[4/5] object-cover mb-2.5 rounded-[14px] bg-white">
+                            {{category.name}}
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @for (row of rows(); track row.id) {
+        <section [attr.aria-labelledby]="row.id" class="mt-14 md:mt-[72px]">
+            <div class="section-head">
+                <h2 [id]="row.id" class="section-title">{{row.title}}</h2>
+                <a routerLink="/shop" [queryParams]="row.link" class="font-medium underline">{{row.linkText}}</a>
+            </div>
+            <ul class="grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-5 gap-y-6">
+                @for (product of row.products; track product.id) {
+                    <li class="min-w-0"><app-product-item [product]="product" [buttons]="false"></app-product-item></li>
+                }
+            </ul>
+        </section>
+    }
 </div>

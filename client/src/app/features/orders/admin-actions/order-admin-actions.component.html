@@ -1,4 +1,4 @@
-<div class="mt-6 p-4 rounded-lg border border-gray-200 space-y-4">
+<div class="mt-6 p-4 rounded-[10px] bg-ground space-y-4">
     <p class="text-xl font-semibold">Manage order</p>
 
     @if (order().status === 'PaymentReceived') {
@@ -30,7 +30,7 @@
                 </mat-form-field>
                 <mat-checkbox name="restock" [(ngModel)]="restock">Return items to stock (full refund only)</mat-checkbox>
             }
-            <button mat-stroked-button color="warn" type="submit" [disabled]="refundForm.invalid">Refund</button>
+            <button mat-stroked-button class="enabled:text-sale" type="submit" [disabled]="refundForm.invalid">Refund</button>
         </form>
     }
 </div>

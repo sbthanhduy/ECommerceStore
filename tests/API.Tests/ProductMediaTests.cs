@@ -162,7 +162,12 @@ public sealed class ProductMediaTests : ProductApiTests
         Assert.Equal($"{Cloudinary}/image/upload/c_limit,h_600,w_600/f_auto/q_auto/v1/Ec-net8/p3.png",
             product.GetProperty("pictureUrl").GetString());
         Assert.False(product.TryGetProperty("media", out _));
+        Assert.True(product.GetProperty("hasVideo").GetBoolean());
         Assert.Null((await Row(first)).DeleteAfter);
+
+        await SaveProduct(id, (first, "", ""));
+        await using var db = Store.Db();
+        Assert.False((await db.Products.SingleAsync(x => x.Id == id)).HasVideo);
     }
 
     [Fact]

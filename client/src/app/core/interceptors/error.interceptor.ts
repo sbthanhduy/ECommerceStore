@@ -1,10 +1,15 @@
-import { HttpErrorResponse, HttpEvent, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { NavigationExtras, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { SnackbarService } from '../services/snackbar.service';
 
+/** For requests that deal with their errors themselves, so the customer doesn't see a message. */
+export const HANDLES_ERRORS = new HttpContextToken(() => false);
+
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  if (req.context.get(HANDLES_ERRORS)) return next(req);
+
   const router = inject(Router);
   const snackbar = inject(SnackbarService);
   

@@ -14,7 +14,7 @@
         @for (price of prices.controls; track price; let i = $index) {
             <div class="flex gap-4 items-baseline max-md:flex-wrap max-md:gap-1">
                 <span class="flex-1">
-                    {{rows[i].name}} <span class="text-gray-500">(regular price {{rows[i].price | currency}})</span>
+                    {{rows[i].name}} <span class="text-muted">(regular price {{rows[i].price | currency}})</span>
                 </span>
                 <mat-form-field appearance="outline">
                     <mat-label>Sale price</mat-label>
@@ -26,7 +26,7 @@
             </div>
         }
         @if (sale.variants.length > 0) {
-            <p class="mb-4 text-gray-500">Leave a price empty to keep that size or colour out of the sale.</p>
+            <p class="mb-4 text-muted">Leave a price empty to keep that size or colour out of the sale.</p>
         }
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4">
@@ -44,12 +44,12 @@
                 <mat-hint>All sizes and colours together</mat-hint>
             </mat-form-field>
         </div>
-        <p class="mt-2 text-gray-500">Times are in your own time zone ({{timeZone}}).</p>
+        <p class="mt-2 text-muted">Times are in your own time zone ({{timeZone}}).</p>
         @if (endsBeforeStart) {
-            <p class="mt-2 text-red-600">The sale must end after it starts</p>
+            <p class="mt-2 text-sale">The sale must end after it starts</p>
         }
         @if (errors.length > 0) {
-            <ul class="mt-3 p-4 pl-8 list-disc bg-red-100 text-red-600">
+            <ul class="errors mt-3">
                 @for (error of errors; track $index) {
                     <li>{{error}}</li>
                 }

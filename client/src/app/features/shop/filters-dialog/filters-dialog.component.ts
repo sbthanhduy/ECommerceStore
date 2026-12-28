@@ -1,37 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ShopService } from '../../../core/services/shop.service';
-import { MatDivider } from '@angular/material/divider';
-import { MatListOption, MatSelectionList } from '@angular/material/list';
+import { Component, inject, Signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { FormsModule } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogClose } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
+import { ShopFiltersComponent } from '../shop-filters/shop-filters.component';
 
 @Component({
   selector: 'app-filters-dialog',
-  imports: [
-    MatDivider,
-    MatSelectionList,
-    MatListOption,
-    MatButton,
-    FormsModule
-  ],
-  templateUrl: './filters-dialog.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './filters-dialog.component.scss'
+  imports: [MatButton, MatDialogClose, MatIcon, ShopFiltersComponent],
+  templateUrl: './filters-dialog.component.html'
 })
 export class FiltersDialogComponent {
-  shopService = inject(ShopService);
-  private dialogRef = inject(MatDialogRef<FiltersDialogComponent>);
-  data = inject(MAT_DIALOG_DATA);
-
-  selectedBrands: string[] = this.data.selectedBrands;
-  selectedTypes: string[] = this.data.selectedTypes;
-
-  applyFilters() {
-    this.dialogRef.close({
-      selectedBrands: this.selectedBrands,
-      selectedTypes: this.selectedTypes
-    })
-  }
-
+  /** How many products there are with the chosen filters. */
+  count = inject<Signal<number>>(MAT_DIALOG_DATA);
 }

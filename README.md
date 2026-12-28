@@ -145,7 +145,24 @@ dotnet tool install --global dotnet-ef --version "10.*"
 dotnet ef migrations add NameOfTheChange -p Infrastructure -s API
 ```
 
+## Name, logo and home page
+
+The shop still has a placeholder as its name and logo. To replace them, change:
+
+| Where | What |
+| --- | --- |
+| `client/src/app/shared/shop-name.ts` | Name in the header and footer |
+| `client/src/index.html` | Title of the browser tab |
+| `client/public/images/logo.svg`, `client/public/favicon.ico` | Logo and browser icon |
+| `Email:StoreName` in `API/appsettings.json` | Name in emails, for example `"Email": { "StoreName": "My shop" }` |
+| `client/public/images/hero.webp`, `client/src/app/features/home/home.component.html` | Picture, title and text at the top of the home page |
+| `android/app/src/main/res/values/strings.xml` | Name of the Android app |
+
+The rest of the home page follows the catalogue: the six categories with the most products, four products that are on sale, and the four newest ones.
+
 ## How the shop works
+
+**Search:** the search field looks for the text in the name, brand and category of a product. When nothing matches, or when the customer chooses "Show similar products", the AI search looks for the closest matches by meaning. Without the AI service, only that part is missing.
 
 **Pictures and videos:** admins add them in the product form: JPG, PNG or WebP pictures up to 10 MB, MP4 videos up to 40 MB, or links to YouTube videos. Each one can have a description and be shown for one colour only. The first picture is also used in the shop, the cart and orders. Cloudinary stores the files, makes the size that each screen needs, and prepares a new video in the background, so it may not play for the first few minutes. Files that are no longer used are deleted there after a day, except pictures that are part of an order. The limits are in `Infrastructure/Helpers/MediaFile.cs`.
 

@@ -24,6 +24,9 @@ public class ProductSpecParams : PagingParams
         }
     }
 
+    /// <summary>Only products whose sale is running now.</summary>
+    public bool OnSale { get; set; }
+
     public string? Sort { get; set; }
 
     private string? _search;

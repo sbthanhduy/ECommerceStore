@@ -4,8 +4,10 @@ using API.RequestHelpers;
 using Core.Entities;
 using Core.Interfaces;
 using Core.Specifications;
+using Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers;
 
@@ -157,6 +159,20 @@ public class ProductsController(IUnitOfWork unit, IProductSearchIndex searchInde
         var spec = new TypeListSpecification();
 
         return Ok(await unit.Repository<Product>().ListAsync(spec));
+    }
+
+    /// <summary>The types with a picture for the home page, those with the most products first.</summary>
+    [Cache(10000)]
+    [HttpGet("categories")]
+    public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetCategories([FromServices] StoreContext context)
+    {
+        return await context.Products
+            .GroupBy(x => x.Type)
+            .OrderByDescending(x => x.Count()).ThenBy(x => x.Key)
+            .Select(x => new CategoryDto(x.Key, x.Count(), x
+                .OrderByDescending(p => p.QuantityInStock > 0).ThenByDescending(p => p.Id)
+                .Select(p => p.PictureUrl).First()))
+            .ToListAsync();
     }
 
     // Returns what is wrong with the chosen media, or null when the product has them now

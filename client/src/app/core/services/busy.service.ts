@@ -1,22 +1,17 @@
-import { Injectable } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 
 @Injectable({
   providedIn: 'root'
 })
 export class BusyService {
-  loading = false;
-  busyRequestCount = 0;
+  private requests = signal(0);
+  loading = computed(() => this.requests() > 0);
 
   busy() {
-    this.busyRequestCount++;
-    this.loading = true;
+    this.requests.update(x => x + 1);
   }
 
   idle() {
-    this.busyRequestCount--;
-    if (this.busyRequestCount <= 0) {
-      this.busyRequestCount = 0;
-      this.loading = false;
-    }
+    this.requests.update(x => Math.max(0, x - 1));
   }
 }

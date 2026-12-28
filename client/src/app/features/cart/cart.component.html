@@ -1,7 +1,8 @@
-<section>
+<section class="page">
+    <h1 class="page-title mb-6">Your cart</h1>
     @if (cartService.cart()?.items?.length! > 0) {
 
-    <div class="flex flex-col lg:flex-row w-full items-start gap-6 mt-6 md:mt-32 max-md:px-4">
+    <div class="flex flex-col lg:flex-row w-full items-start gap-6">
         <div class="w-full lg:w-3/4">
             @for (item of cartService.cart()?.items; track item.productId + "-" + item.variantId) {
             <app-cart-item [item]="item"></app-cart-item>

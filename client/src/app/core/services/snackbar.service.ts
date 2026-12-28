@@ -14,11 +14,7 @@ export class SnackbarService {
     })
   }
 
-  success(message: string) {
-    this.snackbar.open(message, 'Close', {
-      duration: 5000,
-      panelClass: ['snack-success']
-    })
+  success(message: string, button = 'Close') {
+    return this.snackbar.open(message, button, { duration: 5000 });
   }
-
 }

@@ -1,11 +1,11 @@
 <p class="font-medium">Pictures and videos</p>
-<p class="mb-3 text-sm text-gray-600">
+<p class="mb-3 text-sm text-muted">
     Drag to change the order. The first picture is also used in the shop, the cart and orders.
 </p>
 
 <ol cdkDropList (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)" class="flex flex-col gap-2">
     @for (item of media(); track item.id; let i = $index) {
-        <li cdkDrag class="flex flex-wrap items-center gap-3 p-2 rounded-lg bg-gray-100">
+        <li cdkDrag class="flex flex-wrap items-center gap-3 p-2 rounded-[10px] bg-ground">
             <button type="button" cdkDragHandle class="p-1 cursor-grab touch-none"
                 [attr.aria-label]="'Position ' + (i + 1) + ', change it with the arrow keys'"
                 (keydown.arrowUp)="moveWithKey($event, i, -1)" (keydown.arrowDown)="moveWithKey($event, i, 1)">
@@ -37,14 +37,14 @@
             }
             <button mat-icon-button type="button" class="ml-auto" (click)="remove(item)"
                 [attr.aria-label]="'Remove ' + (item.kind === 'Picture' ? 'picture ' : 'video ') + (i + 1)">
-                <mat-icon color="warn">delete</mat-icon>
+                <mat-icon class="text-sale">delete</mat-icon>
             </button>
         </li>
     }
 </ol>
 
 @for (upload of uploads(); track upload) {
-    <div class="mt-2 p-3 rounded-lg bg-gray-100">
+    <div class="mt-2 p-3 rounded-[10px] bg-ground">
         <p class="mb-1 text-sm break-words">{{upload.file.name}}</p>
         <!-- After the last byte, the server still has to store the file -->
         <mat-progress-bar [mode]="upload.percent() < 100 ? 'determinate' : 'indeterminate'" [value]="upload.percent()"
@@ -53,7 +53,7 @@
 }
 
 @if (problems().length > 0) {
-    <ul role="alert" class="mt-2 p-3 rounded-lg bg-red-100 text-red-700 text-sm break-words">
+    <ul role="alert" class="errors mt-2 text-sm break-words">
         @for (problem of problems(); track $index) {
             <li>{{problem}}</li>
         }
@@ -61,17 +61,17 @@
 }
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-    <div class="p-4 rounded-lg border-2 border-dashed border-gray-400">
+    <div class="p-4 rounded-[10px] border-2 border-dashed border-line">
         <p class="font-medium">Add pictures and videos</p>
-        <p class="mb-3 text-sm text-gray-600">
+        <p class="mb-3 text-sm text-muted">
             Drop several here. JPG, PNG or WebP up to 10 MB each, MP4 videos up to 40 MB.
         </p>
         <button mat-stroked-button type="button" (click)="files.click()">Choose files</button>
         <input #files type="file" multiple hidden [accept]="accept" (change)="addFiles(files.files); files.value = ''">
     </div>
-    <div class="p-4 rounded-lg border-2 border-dashed border-gray-400">
+    <div class="p-4 rounded-[10px] border-2 border-dashed border-line">
         <p class="font-medium">Add a YouTube video</p>
-        <p class="mb-3 text-sm text-gray-600">For longer videos. They don't count for your storage.</p>
+        <p class="mb-3 text-sm text-muted">For longer videos. They don't count for your storage.</p>
         <div class="flex items-center gap-2">
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-0">
                 <mat-label>YouTube link</mat-label>

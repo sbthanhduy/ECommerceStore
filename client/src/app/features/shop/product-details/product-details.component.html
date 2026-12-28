@@ -1,11 +1,11 @@
 @if (product) {
-    <div class="max-w-[1280px] mx-auto md:px-6 pb-36 md:pb-20">
+    <div class="max-w-[1280px] mx-auto md:px-6 md:pt-6 pb-16 md:pb-20">
         <nav aria-label="Where you are" class="mb-4 text-sm text-muted max-md:hidden">
             <a routerLink="/shop" class="text-ink underline">Shop</a> / {{product.name}}
         </nav>
 
         <div class="grid md:grid-cols-2 lg:grid-cols-[1.5fr_1fr] items-start gap-x-10 lg:gap-x-14 gap-y-5">
-            <app-product-gallery class="block min-w-0 max-md:-mt-4" [media]="product.media"
+            <app-product-gallery class="block min-w-0" [media]="product.media"
                 [productName]="product.name" [colour]="chosen.colour"></app-product-gallery>
 
             <section aria-label="Buy" class="min-w-0 max-md:px-4">
@@ -96,7 +96,7 @@
                     </div>
 
                     <!-- Always visible on a phone -->
-                    <div class="flex-1 min-w-0 flex items-center gap-3.5 max-md:fixed max-md:z-40 max-md:inset-x-0 max-md:bottom-0 max-md:px-4 max-md:pt-3 max-md:pb-5 max-md:bg-white max-md:border-t max-md:border-line">
+                    <div class="buy-bar flex-1 min-w-0 flex items-center gap-3.5 max-md:fixed max-md:z-40 max-md:inset-x-0 max-md:bottom-0 max-md:px-4 max-md:pt-3 max-md:pb-5 max-md:bg-white max-md:border-t max-md:border-line">
                         <div class="md:hidden flex-none max-w-[45%] leading-tight">
                             <span class="text-[22px] tracking-tight font-semibold" [class.text-sale]="price < regularPrice" aria-hidden="true">
                                 {{isLowestPrice ? 'From ' : ''}}{{price | currency}}

@@ -1,18 +1,21 @@
-.custom-badge .mat-badge-content {
-    width: 24px;
-    height: 24px;
-    font-size: 14px;
-    line-height: 24px;
+.icon-button {
+    @apply relative grid place-items-center w-11 h-11 rounded-[10px]
 }
 
-.custom-badge .mat-icon {
-    font-size: 32px;
-    width: 32px;
-    height: 32px;
+.icon-button svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-a {
-    &.active {
-        color: #7d00fa;
+.link {
+    @apply px-3 py-2.5 whitespace-nowrap font-medium;
+
+    &:hover, &[aria-current] {
+        @apply underline underline-offset-8 decoration-2
     }
 }

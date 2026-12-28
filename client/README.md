@@ -14,7 +14,7 @@ There are no automated tests for the website yet.
 
 - `src/app/core`: services, route guards and HTTP interceptors
 - `src/app/features`: one folder per part of the shop, such as `cart`, `checkout` and `admin`
-- `src/app/layout`: the page header
+- `src/app/layout`: the header with the search field, and the footer
 - `src/app/shared`: components, pipes and models used in several places
 - `src/environments`: address of the API and the Stripe publishable key
-- `src/styles.scss`: theme and colours
+- `src/styles.scss` and `tailwind.config.js`: colours, font and corners, also for Angular Material

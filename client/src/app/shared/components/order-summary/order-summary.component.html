@@ -1,39 +1,39 @@
 <div class="mx-auto max-w-4xl flex-1 space-y-6 w-full">
-    <div class="space-y-4 rounded-lg border border-gray-200 p-4 bg-white shadow-sm">
+    <div class="space-y-4 rounded-[14px] p-4 md:p-5 bg-white">
         <p class="text-xl font-semibold">Order summary</p>
         <div class="space-y-4">
             <div class="space-y-2">
                 <dl class="flex items-center justify-between gap-4">
-                    <dt class="font-medium text-gray-500">Subtotal</dt>
-                    <dd class="font-medium text-gray-900">
+                    <dt class="font-medium text-muted">Subtotal</dt>
+                    <dd class="font-medium">
                         {{cartService.totals()?.subtotal | currency}}
                     </dd>
                 </dl>
                 <dl class="flex items-center justify-between gap-4">
-                    <dt class="font-medium text-gray-500">Discount</dt>
-                    <dd class="font-medium text-green-500">
+                    <dt class="font-medium text-muted">Discount</dt>
+                    <dd class="font-medium" [class.text-sale]="cartService.totals()?.discount">
                         -{{cartService.totals()?.discount | currency}}
                     </dd>
                 </dl>
                 <dl class="flex items-center justify-between gap-4">
-                    <dt class="font-medium text-gray-500">Delivery fee</dt>
-                    <dd class="font-medium text-gray-900">
+                    <dt class="font-medium text-muted">Delivery fee</dt>
+                    <dd class="font-medium">
                         {{cartService.totals()?.shipping | currency}}
                     </dd>
                 </dl>
                 @if (cartService.totals()?.countryTax; as tax) {
                     <dl class="flex items-center justify-between gap-4">
-                        <dt class="font-medium text-gray-500">
+                        <dt class="font-medium text-muted">
                             {{tax.name}} {{tax.ratePercent}}% {{tax.pricesIncludeTax ? '(included)' : ''}}
                         </dt>
-                        <dd class="font-medium text-gray-900">{{cartService.totals()?.tax | currency}}</dd>
+                        <dd class="font-medium">{{cartService.totals()?.tax | currency}}</dd>
                     </dl>
                 }
             </div>
 
-            <dl class="flex items-center justify-between gap-4 border-t border-gray-200 pt-2">
-                <dt class="font-medium text-gray-500">Total</dt>
-                <dd class="font-medium text-gray-900">
+            <dl class="flex items-center justify-between gap-4 border-t border-line/60 pt-2">
+                <dt class="font-medium text-muted">Total</dt>
+                <dd class="font-medium">
                     {{cartService.totals()?.total | currency}}
                 </dd>
             </dl>
@@ -42,16 +42,16 @@
         @if (location.path() !== '/checkout') {
             <div class="flex flex-col gap-2">
                 <button routerLink="/checkout" mat-flat-button>Checkout</button>
-                <button routerLink="/shop" mat-button>Continue Shopping</button>
+                <button routerLink="/shop" mat-button>Continue shopping</button>
             </div>   
         }
      
 
     </div>
 
-    <div class="space-y-4 rounded-lg border border-gray-200 bg-white shadow-sm">
-        <form #form="ngForm" (ngSubmit)="applyCouponCode()" class="space-y-2 flex flex-col p-2">
-            <label class="mb-2 block text-sm font-mediem">
+    <div class="rounded-[14px] bg-white">
+        <form #form="ngForm" (ngSubmit)="applyCouponCode()" class="space-y-2 flex flex-col p-4 md:p-5">
+            <label class="mb-2 block font-medium">
                 Do you have a voucher code?
             </label>
             @if (cartService.cart()?.coupon; as coupon) {
@@ -61,7 +61,7 @@
                         (click)="removeCouponCode()" 
                         mat-icon-button
                     >
-                        <mat-icon color="warn">delete</mat-icon>
+                        <mat-icon class="text-sale">delete</mat-icon>
                     </button>
                 </div>
             }

@@ -1,125 +1,117 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import {ShopService} from '../../core/services/shop.service';
-import {Product} from '../../shared/models/product';
-import {ProductItemComponent} from "./product-item/product-item.component";
-import {MatDialog} from '@angular/material/dialog';
-import {FiltersDialogComponent} from './filters-dialog/filters-dialog.component';
-import {MatButton, MatIconButton} from '@angular/material/button';
-import {MatIcon} from '@angular/material/icon';
-import {MatMenu, MatMenuTrigger} from '@angular/material/menu';
-import {MatListOption, MatSelectionList, MatSelectionListChange} from '@angular/material/list';
-import {ShopParams} from '../../shared/models/shopParams';
-import {MatPaginator, PageEvent} from '@angular/material/paginator';
-import {Pagination} from '../../shared/models/pagination';
-import {FormsModule} from '@angular/forms';
-import {EmptyStateComponent} from "../../shared/components/empty-state/empty-state.component";
-import {MatSlideToggle} from "@angular/material/slide-toggle";
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, EMPTY, map, Observable, of, switchMap, tap } from 'rxjs';
+import { ShopService } from '../../core/services/shop.service';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { Pagination } from '../../shared/models/pagination';
+import { Product } from '../../shared/models/product';
+import { ShopParams } from '../../shared/models/shopParams';
+import { FiltersDialogComponent } from './filters-dialog/filters-dialog.component';
+import { ProductItemComponent } from './product-item/product-item.component';
+import { ShopFiltersComponent } from './shop-filters/shop-filters.component';
+
+type Results = {
+  products: Pagination<Product>;
+  // Products that match the meaning of the search, not its words
+  closest: boolean;
+}
 
 @Component({
   selector: 'app-shop',
-  imports: [
-    ProductItemComponent,
-    MatButton,
-    MatIcon,
-    MatMenu,
-    MatSelectionList,
-    MatListOption,
-    MatMenuTrigger,
-    MatPaginator,
-    FormsModule,
-    EmptyStateComponent,
-    MatSlideToggle,
-    MatIconButton
-  ],
+  imports: [EmptyStateComponent, MatIcon, ProductItemComponent, RouterLink, ShopFiltersComponent],
   templateUrl: './shop.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './shop.component.scss'
 })
 export class ShopComponent {
-  semanticSearch = false;
-  products?: Pagination<Product>;
+  shopService = inject(ShopService);
+  router = inject(Router);
+  private dialog = inject(MatDialog);
   sortOptions = [
-    {name: 'Alphabetical', value: 'name'},
-    {name: 'Price: Low-High', value: 'priceAsc'},
-    {name: 'Price: High-Low', value: 'priceDesc'},
-  ]
-  shopParams = new ShopParams();
-  pageSizeOptions = [5, 10, 15, 20]
-  private readonly shopService = inject(ShopService);
-  private readonly dialogService = inject(MatDialog);
+    { name: 'Name, A to Z', value: 'name' },
+    { name: 'Newest first', value: 'newest' },
+    { name: 'Lowest price first', value: 'priceAsc' },
+    { name: 'Highest price first', value: 'priceDesc' }
+  ];
+  params = signal(new ShopParams());
+  results = signal<Results | undefined>(undefined);
+  loading = signal(false);
+  count = computed(() => this.results()?.products.count ?? 0);
 
-  ngOnInit() {
-    this.initialiseShop();
-  }
+  title = computed(() => {
+    const { search, onSale, types } = this.params();
+    if (search) return `Results for “${search}”`;
+    if (onSale) return 'On sale';
+    return types.length === 1 ? types[0] : 'All products';
+  });
 
-  initialiseShop() {
-    this.shopService.getTypes();
+  summary = computed(() => {
+    const results = this.results();
+    if (!results) return '';
+    if (results.closest && this.count() > 0)
+      return this.params().similar ? 'The closest matches' : 'Nothing has this name, so these are the closest matches';
+    return this.count() === 1 ? '1 product' : `${this.count()} products`;
+  });
+
+  emptyMessage = computed(() => this.params().onSale && !this.params().search
+    ? 'Nothing is on sale here at the moment' : 'No products found');
+
+  chips = computed(() => {
+    const { onSale, types, brands } = this.params();
+    return [
+      ...(onSale ? [{ name: 'On sale', remove: { onSale: null } }] : []),
+      ...types.map(name => ({ name, remove: { types: types.filter(x => x !== name) } })),
+      ...brands.map(name => ({ name, remove: { brands: brands.filter(x => x !== name) } }))
+    ];
+  });
+
+  /** The first, the last and those around the current one */
+  pages = computed(() => {
+    const last = Math.ceil(this.count() / this.params().pageSize), current = this.params().pageNumber;
+    return this.results()?.closest ? [] : Array.from({ length: last }, (_, i) => i + 1)
+      .filter(page => page === 1 || page === last || Math.abs(page - current) <= 1);
+  });
+
+  constructor() {
     this.shopService.getBrands();
-    this.getProducts();
-  }
+    this.shopService.getTypes();
 
-  resetFilters() {
-    this.shopParams = new ShopParams();
-    this.getProducts();
-  }
-
-  getProducts() {
-    if (this.semanticSearch) {
-      this.shopService.getProductsSemantic(this.shopParams.search).subscribe({
-        next: response => this.products = response,
-        error: error => console.error(error)
-      })
-    } else {
-      this.shopService.getProducts(this.shopParams).subscribe({
-        next: response => this.products = response,
-        error: error => console.error(error)
-      })
-    }
-
-  }
-
-  onSearchChange() {
-    this.shopParams.pageNumber = 1;
-    this.getProducts();
-  }
-
-  handlePageEvent(event: PageEvent) {
-    if (this.semanticSearch) return;
-    this.shopParams.pageNumber = event.pageIndex + 1;
-    this.shopParams.pageSize = event.pageSize;
-    this.getProducts();
-  }
-
-  onSortChange(event: MatSelectionListChange) {
-    if (this.semanticSearch) return;
-
-    const selectedOption = event.options[0];
-    if (selectedOption) {
-      this.shopParams.sort = selectedOption.value;
-      this.shopParams.pageNumber = 1;
-      this.getProducts();
-    }
-  }
-
-  openFiltersDialog() {
-    if (this.semanticSearch) return;
-
-    const dialogRef = this.dialogService.open(FiltersDialogComponent, {
-      minWidth: 'min(500px, 90vw)',
-      data: {
-        selectedBrands: this.shopParams.brands,
-        selectedTypes: this.shopParams.types
-      }
+    inject(ActivatedRoute).queryParamMap.pipe(
+      map(ShopParams.fromUrl),
+      tap(params => {
+        this.params.set(params);
+        this.loading.set(true);
+      }),
+      switchMap(params => this.shopService.startWithLast(JSON.stringify(params), this.load(params))
+        .pipe(catchError(() => EMPTY))),
+      takeUntilDestroyed()
+    ).subscribe(results => {
+      this.results.set(results);
+      this.loading.set(false);
     });
-    dialogRef.afterClosed().subscribe({
-      next: result => {
-        if (result) {
-          this.shopParams.brands = result.selectedBrands;
-          this.shopParams.types = result.selectedTypes;
-          this.shopParams.pageNumber = 1;
-          this.getProducts();
-        }
-      }
-    })
+  }
+
+  private load(params: ShopParams): Observable<Results> {
+    const closest = this.shopService.getProductsSemantic(params.search).pipe(
+      map(products => ({ products, closest: true })),
+      catchError(() => of({ products: { pageIndex: 1, pageSize: 0, count: 0, data: [] }, closest: true }))
+    );
+
+    if (params.similar) return closest;
+
+    return this.shopService.getProducts(params).pipe(
+      map(products => ({ products, closest: false })),
+      switchMap(byName => byName.products.count === 0 && params.search && !params.hasFilters
+        ? closest.pipe(map(results => results.products.count > 0 ? results : byName)) : of(byName))
+    );
+  }
+
+  openFilters() {
+    this.dialog.open(FiltersDialogComponent, {
+      data: this.count, panelClass: 'side-dialog', position: { right: '0' },
+      width: '420px', maxWidth: '100vw', height: '100dvh', maxHeight: '100dvh'
+    });
   }
 }

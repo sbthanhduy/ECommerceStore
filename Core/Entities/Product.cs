@@ -14,6 +14,10 @@ public class Product : BaseEntity, IDtoConvertible
     /// <summary>A small version of the first picture in <see cref="Media"/>, for lists, the cart and orders.</summary>
     public required string PictureUrl { get; set; }
     public required string PicturePublicId  { get; set; }
+
+    /// <summary>Whether <see cref="Media"/> has a video, also for lists.</summary>
+    public bool HasVideo { get; set; }
+
     public required string Type { get; set; }
     public required string Brand { get; set; }
 

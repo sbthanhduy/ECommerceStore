@@ -1,32 +1,49 @@
-@if (product) {
-    <mat-card appearance="raised" routerLink="/shop/{{product.id}}" class="product-card">
-      <img mat-card-image src="{{product.pictureUrl}}" alt="Product image">
-      <mat-card-content class="mt-2">
-        <h2 class="text-sm font-semibold uppercase">{{product.name}}</h2>
-        <p class="font-light">
-          {{hasPriceRange ? 'From ' : ''}}{{price | currency}}
-          @if (price < product.price) {
-            <s class="ml-1 text-gray-500">{{product.price | currency}}</s>
-          }
-          @if (product.salePrice) {
-            <span class="ml-1 px-2 rounded bg-red-600 text-white text-sm">Sale</span>
-          }
-        </p>
-      </mat-card-content>
-      <mat-card-actions class="flex gap-1" (click)="$event.stopPropagation()">
-        <button mat-icon-button (click)="wishlistService.toggle(product)"
-            [attr.aria-label]="wishlistService.has(product) ? 'Remove from wishlist' : 'Add to wishlist'">
-          <mat-icon class="text-red-500">{{wishlistService.has(product) ? 'favorite' : 'favorite_border'}}</mat-icon>
-        </button>
-        @if (product.variants.length > 0 && product.quantityInStock > 0) {
-        <button mat-stroked-button class="flex-1 max-md:px-1 max-md:text-xs" routerLink="/shop/{{product.id}}">Choose options</button>
-        } @else {
-        <button mat-stroked-button class="flex-1 max-md:px-1 max-md:text-xs" [disabled]="product.quantityInStock < 1" (click)="cartService.addItemToCart(product)">
-          <mat-icon class="max-md:hidden">add_shopping_cart</mat-icon>
-          {{product.quantityInStock < 1 ? 'Out of stock' : 'Add to cart'}}
-        </button>
+<div class="group relative">
+    <div class="relative">
+        <img [src]="product().pictureUrl" alt="" loading="lazy"
+            class="w-full aspect-square object-cover rounded-[14px] bg-white" [class.opacity-60]="soldOut()">
+        <div class="absolute left-2.5 bottom-2.5 flex flex-wrap gap-1.5 pr-14 text-sm font-medium">
+            @if (soldOut()) {
+                <span class="px-2.5 py-1 rounded-[7px] bg-ink text-white">Sold out</span>
+            }
+            @if (product().hasVideo) {
+                <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-white">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3l16 9-16 9z" /></svg>
+                    Video
+                </span>
+            }
+        </div>
+        @if (buttons()) {
+            <button type="button" class="card-button right-2 top-2" (click)="wishlistService.toggle(product())"
+                [class.text-sale]="wishlistService.has(product())"
+                [attr.aria-label]="wishlistService.has(product()) ? 'Remove from wishlist' : 'Add to wishlist'">
+                <mat-icon>{{wishlistService.has(product()) ? 'favorite' : 'favorite_border'}}</mat-icon>
+            </button>
+            <!-- The others need a size or colour first -->
+            @if (!soldOut() && product().variants.length === 0) {
+                <button type="button" class="card-button right-2 bottom-2" matTooltip="Add to cart"
+                    [disabled]="adding()" (click)="addToCart()" [attr.aria-label]="'Add ' + product().name + ' to cart'">
+                    <mat-icon>add_shopping_cart</mat-icon>
+                </button>
+            }
         }
-      </mat-card-actions>
-    </mat-card>
-  }
-  
+    </div>
+    <!-- The link covers the whole card, except for the buttons -->
+    <a routerLink="/shop/{{product().id}}" class="block mt-3 font-medium break-words group-hover:underline
+        after:absolute after:inset-0 after:rounded-[14px] focus-visible:!outline-none
+        focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-2 focus-visible:after:outline-[#2F6BFF]">
+        {{product().name}}
+    </a>
+    <p class="flex flex-wrap items-baseline gap-x-1.5">
+        <span class="font-semibold" [class.text-sale]="price() < product().price">
+            {{hasPriceRange() ? 'From ' : ''}}{{price() | currency}}
+        </span>
+        @if (price() < product().price) {
+            <span class="sr-only">instead of</span>
+            <s class="text-sm text-muted">{{product().price | currency}}</s>
+        }
+    </p>
+    @if (options()) {
+        <p class="text-sm text-muted">{{options()}}</p>
+    }
+</div>

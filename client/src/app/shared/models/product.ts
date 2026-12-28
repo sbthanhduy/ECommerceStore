@@ -8,10 +8,18 @@ export type Product = {
     saleEndsAt?: string | null;
     saleLimit?: number | null;
     pictureUrl: string;
+    hasVideo: boolean;
     type: string;
     brand: string;
     quantityInStock: number;
     variants: ProductVariant[];
+}
+
+/** All products of one type. */
+export type Category = {
+    name: string;
+    count: number;
+    pictureUrl: string;
 }
 
 /** A product with everything its own page shows. Lists only have the first picture. */

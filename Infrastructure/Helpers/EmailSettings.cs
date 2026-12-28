@@ -8,7 +8,7 @@ public class EmailSettings
     public string? Username { get; set; }
     public string? Password { get; set; }
     public string From { get; set; } = "no-reply@localhost";
-    public string StoreName { get; set; } = "Skinet";
+    public string StoreName { get; set; } = "[Your shop]";
 
     /// <summary>Address of the web shop, used for the links in emails.</summary>
     public string ClientUrl { get; set; } = "https://localhost:4200";

@@ -1,61 +1,77 @@
-<header class="border-b shadow-md px-3 h-16 md:h-auto md:p-3 w-full max-h-20 fixed top-0 z-50 bg-white">
-    <div class="flex align-middle items-center justify-between max-w-screen-2xl mx-auto max-md:h-full max-md:gap-3">
-        <img routerLink="/" src="/images/logo.png" alt="app logo" class="max-h-16 max-md:w-28">
-        <nav class="flex gap-3 my-2 uppercase md:text-2xl">
-            <!-- The logo leads to the same page -->
-            <a routerLink="/" class="max-md:hidden"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{exact: true}"
-            >Home</a>
-            <a routerLink="/shop" routerLinkActive="active">Shop</a>
-            @if (!production) {
-                <a routerLink="/test-error" routerLinkActive="active" class="max-md:hidden">Errors</a>
-            }
-            <a *appIsAdmin routerLink="/admin" routerLinkActive="active">Admin</a>
-        </nav>
-        <div class="flex gap-3 align-middle max-md:items-center">
-            <a routerLink="/cart" routerLinkActive="active" 
-                matBadge="{{cartService.itemCount()}}" 
-                matBadgeSize="large" 
-                class="custom-badge mt-2 mr-2">
-                <mat-icon>shopping_cart</mat-icon>
+<header class="sticky top-0 z-50 bg-white lg:border-b border-line/60">
+    <div class="flex items-center gap-x-5 lg:gap-x-8 max-w-[1280px] h-14 lg:h-[68px] mx-auto px-4 md:px-6">
+        <a routerLink="/" class="min-w-0 flex items-center gap-2.5 text-[22px] tracking-tight font-bold">
+            <img src="/images/logo.svg" alt="" width="32" height="32">
+            <span class="truncate">{{shopName}}</span>
+        </a>
+        <div class="max-lg:hidden flex-1 min-w-0">
+            <ng-container [ngTemplateOutlet]="linksAndSearch"></ng-container>
+        </div>
+        <div class="flex-none flex items-center lg:gap-1 ml-auto -mr-2.5">
+            <a routerLink="/wishlist" aria-label="Wishlist" class="icon-button">
+                <svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.2 4.2 0 0 1 8-1.8A4.2 4.2 0 0 1 20 9c0 6-8 11-8 11z" /></svg>
             </a>
-            @if (accountService.currentUser()) {
-                <button mat-button [matMenuTriggerFor]="menu" class="max-md:min-w-0 max-md:px-2"
-                    [attr.aria-label]="'Account ' + accountService.currentUser()?.email">
-                    <mat-icon class="max-md:hidden">arrow_drop_down</mat-icon>
-                    <mat-icon class="md:hidden w-7 h-7 m-0 text-[28px]">account_circle</mat-icon>
-                    <span class="max-md:hidden">{{accountService.currentUser()?.email}}</span>
+            @if (accountService.currentUser(); as user) {
+                <button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Account ' + user.email" class="icon-button">
+                    <ng-container [ngTemplateOutlet]="person"></ng-container>
                 </button>
             } @else {
-                <button routerLink="/account/login" mat-stroked-button>Login</button>
-                <!-- On phones the login page leads there -->
-                <button routerLink="/account/register" mat-stroked-button class="max-md:hidden">Register</button>
+                <a routerLink="/account/login" aria-label="Login" class="icon-button">
+                    <ng-container [ngTemplateOutlet]="person"></ng-container>
+                </a>
             }
-
+            <a routerLink="/cart" [attr.aria-label]="'Cart, items: ' + (cartService.itemCount() ?? 0)" class="icon-button">
+                <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /></svg>
+                @if (cartService.itemCount(); as count) {
+                    <span class="absolute top-0 right-0 min-w-5 h-5 px-1 rounded-full bg-sale text-white text-xs leading-5 font-semibold text-center">
+                        {{count}}
+                    </span>
+                }
+            </a>
         </div>
     </div>
+    @if (busyService.loading()) {
+        <mat-progress-bar mode="indeterminate" class="absolute inset-x-0 bottom-0"></mat-progress-bar>
+    }
 </header>
 
-@if (busyService.loading) {
-    <mat-progress-bar mode="indeterminate" class="fixed top-16 md:top-20 z-50"></mat-progress-bar>
-}
+<!-- On smaller screens this part scrolls away with the page -->
+<div class="lg:hidden px-4 md:px-6 pb-3 bg-white border-b border-line/60">
+    <ng-container [ngTemplateOutlet]="linksAndSearch"></ng-container>
+</div>
 
-<mat-menu #menu="matMenu" class="px-5">
-    <button mat-menu-item class="px-3" routerLink="/cart">
-        <mat-icon>shopping_cart</mat-icon>
-        My cart
-    </button>
-    <button mat-menu-item class="px-3" routerLink="/orders">
+<ng-template #linksAndSearch>
+    <div class="flex max-md:flex-col md:items-center gap-x-5 gap-y-1">
+        <nav aria-label="Main" class="flex-none flex -ml-3">
+            <a routerLink="/shop" class="link" [attr.aria-current]="page() === 'shop' ? 'page' : null">Shop</a>
+            <a routerLink="/shop" [queryParams]="{ onSale: true }" class="link"
+                [attr.aria-current]="page() === 'sale' ? 'page' : null">Sale</a>
+            <a routerLink="/orders" routerLinkActive ariaCurrentWhenActive="page" class="link">My orders</a>
+            <a *appIsAdmin routerLink="/admin" routerLinkActive ariaCurrentWhenActive="page" class="link">Admin</a>
+            @if (!production) {
+                <a routerLink="/test-error" routerLinkActive ariaCurrentWhenActive="page" class="link">Errors</a>
+            }
+        </nav>
+        <app-search-box class="block flex-1 min-w-0"></app-search-box>
+    </div>
+</ng-template>
+
+<ng-template #person>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 20c1-4 4-6 8-6s7 2 8 6" /></svg>
+</ng-template>
+
+<mat-menu #menu="matMenu">
+    <p class="px-3 pt-1 pb-2 text-sm text-muted break-all">{{accountService.currentUser()?.email}}</p>
+    <mat-divider></mat-divider>
+    <button mat-menu-item routerLink="/orders">
         <mat-icon>history</mat-icon>
         My orders
     </button>
-    <button mat-menu-item class="px-3" routerLink="/wishlist">
+    <button mat-menu-item routerLink="/wishlist">
         <mat-icon>favorite_border</mat-icon>
         My wishlist
     </button>
-    <mat-divider></mat-divider>
-    <button mat-menu-item class="px-3" (click)="logout()">
+    <button mat-menu-item (click)="logout()">
         <mat-icon>logout</mat-icon>
         Logout
     </button>

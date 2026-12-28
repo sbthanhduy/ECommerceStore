@@ -82,6 +82,17 @@ public sealed class MigrationTests
     });
 
     [SqlServerFact]
+    public Task Existing_products_with_a_video_are_marked() => Update("ProductMedia", """
+        INSERT INTO Products (Name, Description, Price, PictureUrl, PicturePublicId, Type, Brand, QuantityInStock)
+        VALUES ('Boots', 'd', 1, 'p', '', 't', 'b', 1), ('Hat', 'd', 1, 'p', '', 't', 'b', 1);
+
+        INSERT INTO ProductMedia (ProductId, Kind, Url, PublicId, Caption, Colour, Position)
+        SELECT Id, 'Picture', 'p', '', '', '', 0 FROM Products
+        UNION ALL SELECT Id, 'YouTube', 'v', '', '', '', 1 FROM Products WHERE Name = 'Boots';
+        """, async db => Assert.Equal(["Boots"],
+            await db.Products.Where(x => x.HasVideo).Select(x => x.Name).ToListAsync()));
+
+    [SqlServerFact]
     public Task Existing_orders_get_their_delivery_price_currency_and_account() => Update("ListIndexes", """
         INSERT INTO AspNetUsers (Id, UserName, NormalizedUserName, Email, NormalizedEmail, EmailConfirmed,
             PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)

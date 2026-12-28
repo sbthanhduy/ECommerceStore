@@ -4,47 +4,92 @@
 @tailwind components;
 @tailwind utilities;
 
-$customTheme: mat.define-theme();
-
-@include mat.elevation-classes();
-
-// The prebuilt theme no longer contains the styles for color="warn" and color="accent"
-@include mat.color-variants-backwards-compatibility(mat.define-theme((
-    color: (tertiary: mat.$blue-palette)
-)));
-
-// Without these, the cart badge and the checkout steps would turn purple
-.mat-badge {
-    @include mat.badge-overrides((background-color: #005cbb));
-}
-
-.mat-primary {
-    @include mat.stepper-overrides((
-        header-selected-state-icon-background-color: #005cbb,
-        header-edit-state-icon-background-color: #005cbb
+// Angular Material with the colours and corners of the other pages, see tailwind.config.js
+html {
+    @include mat.theme((
+        color: (theme-type: light),
+        typography: (plain-family: ('Be Vietnam Pro', sans-serif)),
+        density: 0
+    ), $overrides: (
+        primary: theme('colors.ink'),
+        on-primary: #fff,
+        primary-container: theme('colors.soft'),
+        on-primary-container: theme('colors.ink'),
+        secondary-container: theme('colors.soft'),
+        on-secondary-container: theme('colors.ink'),
+        surface: #fff,
+        surface-variant: theme('colors.soft'),
+        surface-container: #fff,
+        surface-container-low: #fff,
+        surface-container-high: theme('colors.soft'),
+        surface-container-highest: theme('colors.soft'),
+        on-surface: theme('colors.ink'),
+        on-surface-variant: theme('colors.muted'),
+        outline: #7F8783,
+        outline-variant: theme('colors.line'),
+        inverse-surface: theme('colors.ink'),
+        inverse-on-surface: #fff,
+        inverse-primary: #fff,
+        error: theme('colors.sale'),
+        on-error-container: theme('colors.sale'),
+        corner-extra-small: 10px,
+        corner-medium: 14px,
+        corner-extra-large: 14px
     ));
+
+    @include mat.button-overrides((
+        filled-container-height: 44px,
+        filled-container-shape: 10px,
+        filled-label-text-size: 16px,
+        filled-label-text-weight: 600,
+        outlined-container-height: 44px,
+        outlined-container-shape: 10px,
+        outlined-label-text-size: 16px,
+        text-container-height: 44px,
+        text-container-shape: 10px,
+        text-label-text-size: 16px
+    ));
+    @include mat.card-overrides((elevated-container-elevation: none));
+    @include mat.stepper-overrides((line-color: theme('colors.line')));
+    @include mat.table-overrides((row-item-outline-color: theme('colors.line')));
 }
 
-.custom-theme {
-    @include mat.all-component-themes($customTheme);
-    @include mat.card-overrides((elevated-container-color: #fffbff));
+@layer base {
+    body {
+        @apply bg-ground text-ink font-shop
+    }
 
-    // override the button styles
-    .mdc-button, .mdc-raised-button, .mdc-stroked-button, .mdc-flat-button {
-        @apply rounded-md
+    :where(a, button, input, select):focus-visible {
+        outline: 3px solid #2F6BFF;
+        outline-offset: 2px;
     }
 }
 
-.container {
-    @apply mx-auto max-w-screen-2xl
+@layer components {
+    // The space around a page. Its parts can still go to the edges of the screen.
+    .page {
+        @apply max-w-[1280px] mx-auto px-4 md:px-6 pt-6 md:pt-10 pb-16 md:pb-20
+    }
+
+    .page-title {
+        @apply text-[28px] md:text-4xl leading-tight tracking-tight font-semibold
+    }
+
+    .form-card {
+        @apply max-w-lg w-[calc(100%-2rem)] mx-auto my-8 md:my-16 p-6 md:p-8
+    }
+
+    .errors {
+        @apply p-4 pl-8 rounded-[10px] bg-[#FBEAE5] text-sale list-disc
+    }
+
+    .section-title {
+        @apply text-[28px] leading-tight tracking-tight font-semibold
+    }
 }
 
-.picture-dialog {
+.picture-dialog, .side-dialog {
     @include mat.dialog-overrides((container-shape: 0));
-}
-
-.text-primary {
-    color: #7d00fa;
 }
 
 // Four step names don't fit on a phone, so only the current one is visible
@@ -66,6 +111,11 @@ $customTheme: mat.define-theme();
     .mat-horizontal-content-container {
         padding: 0 16px 16px !important;
     }
+
+    // The bar with the price covers the bottom of a product page
+    body:has(.buy-bar) app-footer {
+        @apply block pb-24 bg-ink
+    }
 }
 
 button.match-input-height {
@@ -76,14 +126,15 @@ button.match-input-height {
     border-right-style: none !important
 }
 
-.mat-mdc-snack-bar-container.snack-error {
-    --mat-snack-bar-container-color: red;
-    --mat-snack-bar-button-color: #fff;
-    --mat-snack-bar-supporting-text-color: #fff;
-}
+// White, because it can be on top of the dark footer
+.mat-mdc-snack-bar-container {
+    @include mat.snack-bar-overrides((
+        container-color: #fff, supporting-text-color: theme('colors.ink'), button-color: theme('colors.ink')
+    ));
 
-.mat-mdc-snack-bar-container.snack-success {
-    --mat-snack-bar-container-color: green;
-    --mat-snack-bar-button-color: #fff;
-    --mat-snack-bar-supporting-text-color: #fff;
+    &.snack-error {
+        @include mat.snack-bar-overrides((
+            container-color: theme('colors.sale'), supporting-text-color: #fff, button-color: #fff
+        ));
+    }
 }

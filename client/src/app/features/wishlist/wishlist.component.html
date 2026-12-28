@@ -1,18 +1,18 @@
-@if (wishlistService.products().length > 0) {
-    <div class="mt-6 md:mt-32 max-md:px-4">
-        <h1 class="font-semibold text-2xl mb-6">My wishlist</h1>
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+<div class="page">
+    <h1 class="page-title mb-6">My wishlist</h1>
+    @if (wishlistService.products().length > 0) {
+        <ul class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-5 gap-y-8">
             @for (product of wishlistService.products(); track product.id) {
-                <app-product-item [product]="product"></app-product-item>
+                <li class="min-w-0"><app-product-item [product]="product"></app-product-item></li>
             }
-        </div>
-    </div>
-} @else {
-    <app-empty-state
-        message="Your wishlist is empty"
-        subMessage="Use the heart on a product to save it for later"
-        icon="favorite_border"
-        actionText="Go shopping"
-        (action)="router.navigateByUrl('/shop')"
-    />
-}
+        </ul>
+    } @else {
+        <app-empty-state
+            message="Your wishlist is empty"
+            subMessage="Use the heart on a product to save it for later"
+            icon="favorite_border"
+            actionText="Go shopping"
+            (action)="router.navigateByUrl('/shop')"
+        />
+    }
+</div>

@@ -12,7 +12,7 @@ public static class ProductMappingExtensions
 
         return new ProductViewDto(product.Id, product.Name, product.Description, product.Price,
             onSale ? product.SalePrice : null, onSale ? product.SaleEndsAt : null, onSale ? product.SaleLimit : null,
-            product.PictureUrl, product.Type, product.Brand, product.QuantityInStock,
+            product.PictureUrl, product.HasVideo, product.Type, product.Brand, product.QuantityInStock,
             product.Variants.Select(x => new ProductVariantViewDto(x.Id, x.Size, x.Colour, x.Name, x.Price,
                 onSale ? x.SalePrice : null, x.QuantityInStock)).ToList());
     }
@@ -117,9 +117,11 @@ public static class ProductMappingExtensions
             item.DeleteAfter = null;
         }
 
-        var main = media.Where(x => x is { Kind: MediaKind.Picture, DeleteAfter: null }).MinBy(x => x.Position)!;
+        var used = media.Where(x => x.DeleteAfter == null).ToList();
+        var main = used.Where(x => x.Kind == MediaKind.Picture).MinBy(x => x.Position)!;
         product.PictureUrl = CloudinaryUrls.Picture(main.Url, 600);
         product.PicturePublicId = main.PublicId;
+        product.HasVideo = used.Exists(x => x.Kind != MediaKind.Picture);
     }
 
     private static void MapVariants(this Product product, List<ProductVariantDto> variantDtos)

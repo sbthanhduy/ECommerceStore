@@ -1,26 +1,16 @@
-<div>
-    <h3 class="text-3xl text-center pt-6 mb-3">Filters</h3>
-    <mat-divider></mat-divider>
-    <div class="flex p-4">
-        <div class="w-1/2">
-            <h4 class="font-semibold text-xl text-primary">Brands</h4>
-            <mat-selection-list [(ngModel)]="selectedBrands" [multiple]="true">
-                @for (brand of shopService.brands; track $index) {
-                    <mat-list-option [value]="brand">{{brand}}</mat-list-option>
-                }
-            </mat-selection-list>
-        </div>
-
-        <div class="w-1/2">
-            <h4 class="font-semibold text-xl text-primary">Types</h4>
-            <mat-selection-list [(ngModel)]="selectedTypes" [multiple]="true">
-                @for (type of shopService.types; track $index) {
-                    <mat-list-option [value]="type">{{type}}</mat-list-option>
-                }
-            </mat-selection-list>
-        </div>
+<div class="flex flex-col h-full">
+    <div class="flex items-center justify-between pl-4 pr-2 py-2 border-b border-line/60">
+        <h2 class="text-xl font-semibold">Filters</h2>
+        <button type="button" mat-dialog-close aria-label="Close" class="grid place-items-center w-11 h-11">
+            <mat-icon>close</mat-icon>
+        </button>
     </div>
-    <div class="flex justify-end p-4">
-        <button mat-flat-button (click)="applyFilters()">Apply Filters</button>
+    <div class="flex-1 min-h-0 overflow-y-auto p-4">
+        <app-shop-filters></app-shop-filters>
+    </div>
+    <div class="p-4 border-t border-line/60">
+        <button type="button" mat-flat-button mat-dialog-close class="w-full">
+            Show {{count()}} {{count() === 1 ? 'product' : 'products'}}
+        </button>
     </div>
 </div>

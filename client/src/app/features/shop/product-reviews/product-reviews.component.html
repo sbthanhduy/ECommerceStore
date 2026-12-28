@@ -1,8 +1,8 @@
 @if (data) {
-    <h2 class="text-[28px] leading-tight tracking-tight font-semibold">
+    <h2 class="section-title">
         Reviews
         @if (data.count > 0) {
-            <span class="text-xl font-normal text-gray-500">{{data.averageRating}} out of 5 ({{data.count}})</span>
+            <span class="text-xl font-normal text-muted">{{data.averageRating}} out of 5 ({{data.count}})</span>
         }
     </h2>
 
@@ -25,21 +25,21 @@
     }
 
     @for (review of data.reviews; track review.id) {
-        <div class="py-4 border-b border-gray-200">
+        <div class="py-4 border-b border-line/60">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-yellow-500" [attr.aria-label]="review.rating + ' out of 5'">
                     {{'★'.repeat(review.rating)}}{{'☆'.repeat(5 - review.rating)}}
                 </span>
                 <span class="font-medium">{{review.authorName}}</span>
-                <span class="text-sm text-gray-500">{{review.createdAt | date}}</span>
+                <span class="text-sm text-muted">{{review.createdAt | date}}</span>
                 @if (review.isMine || accountService.isAdmin()) {
-                    <button mat-button color="warn" (click)="delete(review)">Delete</button>
+                    <button mat-button class="text-sale" (click)="delete(review)">Delete</button>
                 }
             </div>
-            <p class="mt-1 text-gray-700 whitespace-pre-line">{{review.comment}}</p>
+            <p class="mt-1 whitespace-pre-line">{{review.comment}}</p>
         </div>
     } @empty {
-        <p class="mt-2 text-gray-500">No reviews yet</p>
+        <p class="mt-2 text-muted">No reviews yet</p>
     }
 
     @if (data.reviews.length < data.count) {

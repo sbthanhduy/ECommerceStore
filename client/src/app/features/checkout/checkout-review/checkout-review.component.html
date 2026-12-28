@@ -2,22 +2,22 @@
     <h4 class="text-lg font-semibold">Billing and delivery information</h4>
     <dl>
         <dt class="font-medium">Shipping address</dt>
-        <dd class="mt-1 text-gray-500">{{confirmationToken?.shipping | address}}</dd>
+        <dd class="mt-1 text-muted">{{confirmationToken?.shipping | address}}</dd>
         <dt class="font-medium">Payment details</dt>
-        <dd class="mt-1 text-gray-500">{{confirmationToken?.payment_method_preview | paymentCard}}</dd>
+        <dd class="mt-1 text-muted">{{confirmationToken?.payment_method_preview | paymentCard}}</dd>
     </dl>
 </div>
 
 <div class="mt-6 mx-auto">
-    <div class="border-b border-gray-200">
+    <div class="border-b border-line/60">
         <table class="w-full text-center">
-            <tbody class="divide-y divide-gray-200">
+            <tbody class="divide-y divide-line/60">
                 @for (item of cartService.cart()?.items; track $index) {
                     <tr>
                         <td class="py-4">
                             <div class="flex items-center gap-4">
                                 <img src="{{item.pictureUrl}}" alt="product image" 
-                                    class="w-10 h-10">
+                                    class="w-10 h-10 rounded-md object-cover">
                                 <span>{{item.productName}} {{item.variantName ? '(' + item.variantName + ')' : ''}}</span>
                             </div>
                         </td>
